@@ -125,11 +125,20 @@ select{min-height:44px;border-radius:10px;padding:6px 10px;border:2px solid #4a5
 </div></section>
 
 <style>
-#roundsV .stage{background:var(--road2);border-radius:14px;padding:clamp(14px,3vw,26px);max-width:900px}
-.photo{position:relative;border-radius:12px;overflow:hidden;background:#111;aspect-ratio:16/9}
-.photo img{width:100%;height:100%;object-fit:cover;display:block}
-.photo .credit{position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;font-size:12px;padding:3px 9px;border-radius:99px;max-width:90%}
+.photo{position:relative;border-radius:12px;overflow:hidden;background:#000;width:100%;height:min(68vh,620px)}
+.photo .phV{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.photo .phV>img{display:block;width:100%;height:100%;object-fit:contain}
+.photo .credit{position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;font-size:12px;padding:3px 9px;border-radius:99px;max-width:62%;z-index:3;pointer-events:none}
 .photo .load{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;font-size:15px;text-align:center;padding:16px}
+.phBtns{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:4}
+.phBtns button{min-height:44px;min-width:44px;border:0;border-radius:10px;background:#000b;color:#fff;font-weight:800;font-size:15px;padding:0 12px}
+.photo.full{position:fixed;inset:0;z-index:1000;border-radius:0;height:100vh;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.photo.full .phBtns{top:calc(10px + env(safe-area-inset-top));bottom:auto}
+.photo .pnlm-container{background:#000}
+#roundsV .stage{background:var(--road2);border-radius:14px;padding:clamp(10px,2.5vw,24px);max-width:1100px}
+#roundsV .stage .opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#roundsV .stage .opts button{min-height:50px;font-size:16px;padding:10px 12px}
+@media(max-width:600px){#roundsV .w{padding:0 8px}#roundsV .stage{padding:8px;border-radius:10px}.photo{height:62vh;border-radius:8px}}
 .clues{list-style:none;padding:0;margin:10px 0}.clues li{padding:8px 12px;border-radius:8px;background:#353b42;margin-bottom:6px}
 .clues li.s{border-inline-start:5px solid var(--ok)}.clues li.m{border-inline-start:5px solid var(--yel)}.clues li.w{border-inline-start:5px solid #8a9098}
 .clues li small{display:block;color:#c4c7cc}
@@ -881,7 +890,7 @@ setSync(window.claude?'Connecting to your Claude account…':'Progress saves in 
 const st=k=>S.c[k];
 function record(k,ok,ms,chosen,correct){
  const s=S.c[k]||{a:0,r:0,s:0,lap:0,due:0,last:0,ms:0};const fresh=!s.a;
- s.a++;if(ok)s.r++;else{s.lap++;s.s=0;s.due=Date.now()+MIN}
+ s.a++;if(ok)s.r++;else{s.lap++;s.s=0;s.due=Date.now()+3*MIN}
  ms=Math.min(ms,60000);s.ms=s.ms?Math.round(s.ms*.7+ms*.3):ms;s.last=Date.now();S.c[k]=s;
  const L=S.log[today()]||(S.log[today()]={n:0,r:0,ms:0,nw:0});L.n++;if(ok)L.r++;L.ms+=ms;if(fresh)L.nw=(L.nw||0)+1;
  if(!ok&&chosen&&correct){const xk=correct+' → '+chosen;S.x[xk]=(S.x[xk]||0)+1}
@@ -963,25 +972,28 @@ function Quiz(root,onNext){
 }
 
 /* ---------- drill ---------- */
-let dCat='All categories',dDeck='all',mode='due',last='';
+let dCat='All categories',dDeck='all',mode='due',last='';const hist=[];
 function pool(){return ALLCARDS.filter(x=>(dDeck==='all'?(dCat==='All categories'||D[x.d].cat===dCat):x.d===dDeck))}
 function pick(){
- const now=Date.now();let P=pool().filter(x=>x.k!==last);if(!P.length)P=pool();
+ const now=Date.now(),all=pool(),gap=Math.min(8,Math.max(0,all.length-4));
+ const recentSet=new Set(hist.slice(-gap));let P=all.filter(x=>!recentSet.has(x.k));if(!P.length)P=all.filter(x=>x.k!==last);if(!P.length)P=all;
  if(mode==='weak'){const w=P.filter(x=>{const s=st(x.k);return s&&s.lap>0&&s.r/s.a<.8}).sort((a,b)=>st(a.k).r/st(a.k).a-st(b.k).r/st(b.k).a);
-  if(w.length)return{x:rnd(w.slice(0,5)),why:'Weak spot'};return{x:rnd(P),why:'No weak spots here yet: free practice'}}
+  if(w.length)return{x:rnd(w.slice(0,8)),why:'Weak spot'};return{x:rnd(P),why:'No weak spots here yet: free practice'}}
  if(mode==='all'){const wt=P.map(x=>1/((st(x.k)?st(x.k).s:0)+1)**2),tot=wt.reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(let i=0;i<P.length;i++){r-=wt[i];if(r<=0)return{x:P[i],why:'Free practice'}}return{x:P[0],why:'Free practice'}}
  const due=P.filter(x=>st(x.k)&&st(x.k).due<=now).sort((a,b)=>st(a.k).due-st(b.k).due);
- if(due.length)return{x:rnd(due.slice(0,3)),why:'Due for review'};
- const L=S.log[today()]||{},fresh=P.filter(x=>!st(x.k));
- if(fresh.length&&(L.nw||0)<S.set.newMax)return{x:rnd(fresh),why:'New card'};
+ const L=S.log[today()]||{},fresh=P.filter(x=>!st(x.k)),newLeft=(L.nw||0)<S.set.newMax;
+ // interleave: mostly due reviews, but keep some new cards flowing so the queue never shrinks to a couple of cards
+ if(due.length&&!(fresh.length&&newLeft&&Math.random()<.25))return{x:rnd(due.slice(0,6)),why:'Due for review'};
+ if(fresh.length&&newLeft)return{x:rnd(fresh),why:'New card'};
+ if(fresh.length&&Math.random()<.5)return{x:rnd(fresh),why:'Extra new card (past today’s new-card limit)'};
  const seen=P.filter(x=>st(x.k)).sort((a,b)=>st(a.k).due-st(b.k).due);
- if(seen.length)return{x:seen[0],why:fresh.length?'Daily new-card limit reached: reviewing ahead':'All caught up: reviewing ahead'};
+ if(seen.length)return{x:rnd(seen.slice(0,Math.max(10,Math.ceil(seen.length/4)))),why:'All caught up: reviewing ahead'};
  return{x:rnd(P),why:'New card'};
 }
 function status(k){const s=st(k);if(!s)return'new';if(s.s>=MASTER)return'mastered';return'learning, step '+s.s}
 const dq=Quiz($('qc'),()=>drillNext());
 function drillNext(){
- const{x,why}=pick();last=x.k;const{d,c}=x,dk=D[d];
+ const{x,why}=pick();last=x.k;hist.push(x.k);if(hist.length>20)hist.shift();const{d,c}=x,dk=D[d];
  dq.show({k:x.k,answer:d==='drive'?c[1]:c[1],options:opts(d,c),svg:c[4]||null,prompt:c[0],sub:c[4]?c[0]+'. '+dk.k:dk.k,
   tip:c[2]||dk.tip||({dom:'Watch shop signs and billboards for web addresses.',phone:'Look on shop signs, adverts and truck doors.',br:'Brazilian shops print the area code in brackets before the number.',ru:'The region code sits in the box at the right end of the plate.'}[d]||''),
   why:dk.why,label:`${esc(dk.n)} · ${esc(status(x.k))} · ${esc(why)}<span class="badge ${dk.rel||''}">${esc(REL[dk.rel]||'Reliable')}${dk.rev?' · checked '+esc(dk.rev):''}</span>`});
@@ -1042,9 +1054,9 @@ async function pmx(b){
  const j=await getJSON('https://api.panoramax.xyz/api/search?limit=60&bbox='+bb(b));
  const all=((j&&j.features)||[]),cnt={};all.forEach(x=>{cnt[x.collection]=(cnt[x.collection]||0)+1});const f=all.filter(x=>x.assets&&(x.assets.sd||x.assets.thumb)&&!recent.includes(x.id)&&goodPmx(x,cnt[x.collection]||1));if(!f.length)return null;
  const x=rnd(f),p=x.properties||{},lic=(x.links||[]).find(l=>l.rel==='license'),g=(x.geometry||{}).coordinates||[],fov=(p['pers:interior_orientation']||{}).field_of_view;
- return{id:x.id,src:(x.assets.sd||x.assets.thumb).href,alt:x.assets.thumb&&x.assets.thumb.href,by:((x.providers||[])[0]||{}).name||'Panoramax contributor',lic:lic?String(lic.title||'').replace(/^License for this object \(/,'').replace(/\)$/,''):'see source',page:'https://api.panoramax.xyz/#focus=pic&pic='+encodeURIComponent(x.id),lon:g[0],lat:g[1],pano:fov===360,date:String(p.datetime||'').slice(0,10),site:'Panoramax'};
+ return{id:x.id,src:(x.assets.sd||x.assets.thumb).href,full:(x.assets.hd||x.assets.sd||x.assets.thumb).href,alt:x.assets.thumb&&x.assets.thumb.href,by:((x.providers||[])[0]||{}).name||'Panoramax contributor',lic:lic?String(lic.title||'').replace(/^License for this object \(/,'').replace(/\)$/,''):'see source',page:'https://api.panoramax.xyz/#focus=pic&pic='+encodeURIComponent(x.id),lon:g[0],lat:g[1],pano:fov===360,date:String(p.datetime||'').slice(0,10),site:'Panoramax'};
 }
-const MF='id,thumb_1024_url,thumb_2048_url,captured_at,creator,computed_geometry,geometry,is_pano';
+const MF='id,thumb_1024_url,thumb_2048_url,thumb_original_url,captured_at,creator,computed_geometry,geometry,is_pano';
 async function mly(b){
  let j=await getJSON('https://graph.mapillary.com/images?fields='+MF+'&is_pano=true&limit=50&bbox='+bb(b)+'&access_token='+encodeURIComponent(S.set.tok));
  if(!((j&&j.data)||[]).length)j=await getJSON('https://graph.mapillary.com/images?fields='+MF+'&limit=50&bbox='+bb(b)+'&access_token='+encodeURIComponent(S.set.tok));
@@ -1052,7 +1064,7 @@ async function mly(b){
  const x=rnd(f),g=(x.computed_geometry||x.geometry||{}).coordinates||[];
  return mlyRec(x);
 }
-function mlyRec(x){const g=(x.computed_geometry||x.geometry||{}).coordinates||[];return{id:x.id,src:x.thumb_2048_url||x.thumb_1024_url,alt:x.thumb_1024_url,by:(x.creator||{}).username||'Mapillary contributor',lic:'CC BY-SA 4.0',page:'https://www.mapillary.com/app/?pKey='+encodeURIComponent(x.id),lon:g[0],lat:g[1],pano:!!x.is_pano,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',site:'Mapillary'}}
+function mlyRec(x){const g=(x.computed_geometry||x.geometry||{}).coordinates||[];return{id:x.id,src:x.thumb_2048_url||x.thumb_1024_url,full:x.thumb_original_url||x.thumb_2048_url,alt:x.thumb_1024_url,by:(x.creator||{}).username||'Mapillary contributor',lic:'CC BY-SA 4.0',page:'https://www.mapillary.com/app/?pKey='+encodeURIComponent(x.id),lon:g[0],lat:g[1],pano:!!x.is_pano,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',site:'Mapillary'}}
 const FEAT={'Utility poles':'object--support--utility-pole','Bollards and posts':'object--bollard','Guardrails':'construction--barrier--guard-rail','Shop and ad signs':'object--sign--advertisement','Street lights':'object--street-light','Traffic lights':'object--traffic-light--general-upright'};
 async function mlyFeat(b,val){
  const j=await getJSON('https://graph.mapillary.com/map_features?fields=id,object_value,images&object_values='+encodeURIComponent(val)+'&limit=30&bbox='+bb(b)+'&access_token='+encodeURIComponent(S.set.tok));
@@ -1072,14 +1084,31 @@ async function getPhoto(boxes,feat){
  if(lastErr&&useM)throw lastErr;return null;
 }
 function photoHTML(p){
- return `<div class="photo${p.pano?' pano':''}" id="ph"><img id="phImg" alt="Street-level photo to identify" referrerpolicy="no-referrer"><div class="credit" id="phCred">Loading…</div></div>`+(p.pano?'<p class="small" style="margin:6px 0 0">360° photo: swipe or scroll sideways to look around.</p>':'');
+ return `<div class="photo${p.pano?' pano':''}" id="ph"><div id="phV" class="phV"></div><div class="credit" id="phCred">Loading full-resolution photo…</div><div class="phBtns"><button type="button" id="phZo" aria-label="Zoom out" hidden>−</button><button type="button" id="phZi" aria-label="Zoom in" hidden>+</button><button type="button" id="phFs">⤢ Full screen</button></div></div>`+(p.pano?'<p class="small" style="margin:6px 0 0">360° photo: drag to look around, pinch or use + to zoom.</p>':'<p class="small" style="margin:6px 0 0">Tap Full screen, then pinch or use + to zoom in on signs.</p>');
 }
-function mountPhoto(p){
- const box=$('ph'),img=$('phImg');
- if(p.pano){box.style.overflowX='auto';img.style.width='300%';img.style.maxWidth='none';img.style.objectFit='cover'}
- img.onload=()=>{if(p.pano)box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;$('phCred').textContent='© '+p.by+' · '+p.site+' · '+p.lic+(p.date?' · '+p.date:'')};
- img.onerror=()=>{if(p.alt&&img.src!==p.alt)img.src=p.alt;else $('phCred').textContent='Photo failed to load. Try the next one.'};
- img.src=p.src;
+let viewer=null,pnl=null,zoom=1;
+function loadPnl(){if(pnl)return pnl;pnl=new Promise((res,rej)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.css';document.head.appendChild(l);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js';sc.onload=()=>res(window.pannellum);sc.onerror=()=>{pnl=null;rej(new Error('viewer failed to load'))};document.head.appendChild(sc)});return pnl}
+function setFull(on){const box=$('ph');if(!box)return;box.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';$('phFs').textContent=on?'✕ Close':'⤢ Full screen';
+ if(!box.classList.contains('pano')){$('phZi').hidden=$('phZo').hidden=!on;if(!on)setZoom(1)}
+ setTimeout(()=>{if(viewer)try{viewer.resize()}catch(e){}},60)}
+function setZoom(z){zoom=Math.max(1,Math.min(4,z));const img=$('phV').querySelector('img');if(!img)return;const v=$('phV');const cx=(v.scrollLeft+v.clientWidth/2)/v.scrollWidth,cy=(v.scrollTop+v.clientHeight/2)/v.scrollHeight;
+ img.style.width=zoom===1?'100%':(zoom*100)+'%';img.style.height=zoom===1?'100%':'auto';img.style.maxWidth='none';
+ requestAnimationFrame(()=>{v.scrollLeft=cx*v.scrollWidth-v.clientWidth/2;v.scrollTop=cy*v.scrollHeight-v.clientHeight/2})}
+async function mountPhoto(p){
+ if(viewer){try{viewer.destroy()}catch(e){}viewer=null}zoom=1;
+ const cred=()=>{const c=$('phCred');if(c)c.textContent='© '+p.by+' · '+p.site+' · '+p.lic+(p.date?' · '+p.date:'')};
+ $('phFs').onclick=()=>setFull(!$('ph').classList.contains('full'));
+ $('phZi').onclick=()=>setZoom(zoom+1);$('phZo').onclick=()=>setZoom(zoom-1);
+ if(p.pano){
+  try{const P=await loadPnl();if(!$('phV'))return;
+   const go=url=>{viewer=P.viewer('phV',{type:'equirectangular',panorama:url,autoLoad:true,hfov:100,minHfov:25,maxHfov:120,showZoomCtrl:true,showFullscreenCtrl:false,compass:false,crossOrigin:'anonymous',keyboardZoom:false,mouseZoom:true});
+    viewer.on('load',cred);viewer.on('error',()=>{if(url!==p.src){try{viewer.destroy()}catch(e){}go(p.src)}else{const c=$('phCred');if(c)c.textContent='Photo failed to load. Try the next one.'}})};
+   go(p.full||p.src);return}
+  catch(e){$('ph').classList.remove('pano')}
+ }
+ const img=document.createElement('img');img.alt='Street-level photo to identify';img.referrerPolicy='no-referrer';img.decoding='async';
+ img.onload=cred;img.onerror=()=>{if(img.src!==p.src&&p.src)img.src=p.src;else if(p.alt&&img.src!==p.alt)img.src=p.alt;else{const c=$('phCred');if(c)c.textContent='Photo failed to load. Try the next one.'}};
+ $('phV').appendChild(img);img.src=p.full||p.src;
 }
 const osm=(lat,lon,z=12)=>`https://www.openstreetmap.org/?mlat=${(+lat).toFixed(5)}&mlon=${(+lon).toFixed(5)}#map=${z}/${(+lat).toFixed(4)}/${(+lon).toFixed(4)}`;
 const linkRow=p=>`<div class="row"><a href="${esc(p.page)}" target="_blank" rel="noopener">Open photo on ${esc(p.site)}</a>${p.lat!=null?`<a href="${esc(osm(p.lat,p.lon,14))}" target="_blank" rel="noopener">Show on map</a>`:''}</div>`;
@@ -1104,6 +1133,7 @@ function choicesFor(ans,poolC){
 function blockedMsg(){$('stage').innerHTML=`<p><b>Photos can’t load here.</b> The Claude viewer blocks images from other sites. Open the downloaded HTML file in Safari, Chrome or another browser to play photo rounds. Clue rounds work everywhere.</p><div class="row"><button class="btn" id="toClue">Play clue rounds</button></div>`;
  $('toClue').onclick=()=>{$('rMode').querySelector('[data-m=clue]').click()}}
 async function newRound(){
+ setFull(false);if(viewer){try{viewer.destroy()}catch(e){}viewer=null}
  if(rm==='clue')return clueRound();
  if(blocked)return blockedMsg();
  if(rm==='feat'&&!S.set.tok){$('stage').innerHTML='<p><b>Feature photos need a Mapillary token.</b> Mapillary is the only free photo source that tags poles, bollards, guardrails, signs and lights in its photos.</p><ol class="small"><li>Sign in at mapillary.com (free).</li><li>Dashboard \u2192 Developers \u2192 Register application (read access is enough).</li><li>Copy the Client Token (starts with MLY|) into Settings here.</li></ol><div class="row"><a class="btn" href="#settings" style="text-decoration:none">Open Settings</a></div>';return}
@@ -1134,7 +1164,7 @@ async function newRound(){
     (tips.length?`<p class="small" style="margin-top:10px">What to look for in ${esc(correct)}:</p><ul class="clues">${tips.map(t=>`<li class="m">${esc(t)}</li>`).join('')}</ul>`:'')+
     (lk.length?`<p class="small">Lookalikes: ${esc(lk.join(', '))}.${!ok&&lk.includes(o)?' You picked one of them; use Compare to train the split.':''}</p>`:'')+
     `<p class="small">Not every photo shows a clue. If this one had nothing useful, that’s realistic too: in a real round you’d move.</p>`+linkRow(p);
-   $('rN').textContent='Next photo';$('rN').focus()};
+   setFull(false);$('rN').textContent='Next photo';$('rF').scrollIntoView({behavior:'smooth',block:'nearest'})};
  }catch(e){if(blocked)blockedMsg();else{$('stage').innerHTML=`<p>Couldn’t reach the photo service (${esc(e.message||e)}).${S.set.src==='mapillary'?' Check your Mapillary token in Settings.':''}</p><div class="row"><button class="btn" id="rTry">Try again</button></div>`;$('rTry').onclick=newRound}}
  finally{busy=false}
 }
@@ -1208,7 +1238,7 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
  if(v==='today')render();
 }
 window.addEventListener('hashchange',route);
-document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const v=location.hash.slice(1);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ph')&&$('ph').classList.contains('full'))return setFull(false);if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const v=location.hash.slice(1);
  const q=v==='drill'?dq:v==='compare'?cq:null;
  if(q){const n=+e.key;if(n>=1&&n<=4&&!q.isDone())return q.answer(n-1);const m={g:'g',u:'u',c:'c'}[e.key.toLowerCase()];if(m&&q.isDone())return q.next(m);if(e.key==='Enter'&&q.isDone()&&!e.target.closest('button'))return q.next()}
  if(v==='rounds'){const n=+e.key,o=document.querySelector('#stage .opts');if(n>=1&&n<=5&&o&&o.children[n-1]&&!o.children[n-1].disabled)o.children[n-1].click()}});
