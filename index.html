@@ -138,7 +138,7 @@ select{min-height:44px;border-radius:10px;padding:6px 10px;border:2px solid #4a5
 </style>
 <section data-view="rounds" class="dark" id="roundsV"><div class="w">
 <h2>Round trainer</h2>
-<div class="chips scroll" id="rMode"><button data-m="photo" aria-pressed="true">Photo: country</button><button data-m="region" aria-pressed="false">Photo: region</button><button data-m="clue" aria-pressed="false">Clue rounds</button></div>
+<div class="chips scroll" id="rMode"><button data-m="photo" aria-pressed="true">Photo: country</button><button data-m="feat" aria-pressed="false">Photo: feature</button><button data-m="region" aria-pressed="false">Photo: region</button><button data-m="clue" aria-pressed="false">Clue rounds</button></div>
 <div class="row" style="margin:8px 0 12px" id="rOpts"></div>
 <div class="stage" id="stage"></div>
 <p class="small" id="rNote"></p>
@@ -188,8 +188,8 @@ figure{margin:0}figcaption{font-size:14px;color:var(--mute);margin-top:6px}figca
 <div class="wkp">
 <div><h3>Week 1: halve the map</h3><ul><li>Drill Driving side, Road paint and Fundamentals</li><li>Photo rounds: guess only the continent at first</li><li>Habit: name the driving side out loud every round</li></ul></div>
 <div><h3>Week 2: read everything</h3><ul><li>Drill Alphabets, Street words, Domains</li><li>Compare: Baltics, Nordics, Slovenia/Slovakia/Croatia</li><li>Habit: pan 360° for text before moving</li></ul></div>
-<div><h3>Week 3: infrastructure</h3><ul><li>Drill Poles, Bollards, Plates, Chevrons</li><li>Compare: Hungary/Romania/Bulgaria, DACH, Australia/NZ/South Africa</li><li>Photo rounds on Europe only</li></ul></div>
-<div><h3>Week 4: regions</h3><ul><li>Drill the Regional ID decks</li><li>Region photo rounds for Brazil, USA, Russia, Japan</li><li>Clue rounds: aim for the region bonus</li></ul></div>
+<div><h3>Week 3: infrastructure</h3><ul><li>Drill Poles, Bollards, Plates, Chevrons, Road signs, Guardrails</li><li>Photo: feature rounds on utility poles and guardrails</li><li>Compare: Hungary/Romania/Bulgaria, DACH, Australia/NZ/South Africa</li><li>Photo rounds on Europe only</li></ul></div>
+<div><h3>Week 4: regions</h3><ul><li>Drill the Regional ID decks, Architecture and Surfaces &amp; terrain</li><li>Advanced: Cameras &amp; coverage</li><li>Region photo rounds for Brazil, USA, Russia, Japan</li><li>Clue rounds: aim for the region bonus</li></ul></div>
 </div>
 <h3 style="margin-top:28px">How to read a round</h3>
 <div class="steps">
@@ -213,10 +213,10 @@ figure{margin:0}figcaption{font-size:14px;color:var(--mute);margin-top:6px}figca
 <div class="panel">
 <h3>Photo source</h3>
 <label for="srcSel">Street photos come from</label>
-<select id="srcSel"><option value="panoramax">Panoramax (no setup)</option><option value="mapillary">Mapillary (needs your token)</option></select>
+<select id="srcSel"><option value="auto">Mapillary when a token is set, otherwise Panoramax</option><option value="panoramax">Always Panoramax</option></select>
 <label for="tok">Mapillary client token</label>
 <input type="text" id="tok" placeholder="MLY|…" autocomplete="off" spellcheck="false">
-<p class="small">Get one free at mapillary.com → Dashboard → Developers → Register application. It stays in this browser only.</p>
+<p class="small">Mapillary has far more car-mounted, Street View-style photos than Panoramax. Get a token free: sign in at mapillary.com → Dashboard → Developers → Register application (read access is enough) → copy the Client Token (starts with MLY|). It stays in this browser and is left out of progress codes.</p>
 </div>
 <div class="panel">
 <h3>Daily goals</h3>
@@ -762,6 +762,76 @@ const PR={
 'South Africa':{'Western Cape':[['Cape Town',18.4,-34.0,18.55,-33.9],['Stellenbosch',18.83,-33.95,18.9,-33.92]],'Gauteng':[['Johannesburg',27.95,-26.25,28.1,-26.1],['Pretoria',28.15,-25.78,28.25,-25.72]],'KwaZulu-Natal':[['Durban',30.95,-29.9,31.05,-29.82],['Pietermaritzburg',30.35,-29.63,30.42,-29.58]],'Eastern Cape':[['Gqeberha',25.55,-34.0,25.65,-33.92]]},
 'Indonesia':{'Java':[['Jakarta',106.78,-6.25,106.9,-6.15],['Bandung',107.58,-6.95,107.65,-6.88],['Surabaya',112.7,-7.32,112.78,-7.24]],'Bali':[['Denpasar',115.18,-8.72,115.26,-8.62]],'Sumatra':[['Medan',98.63,3.55,98.72,3.62],['Padang',100.33,-0.97,100.4,-0.9]],'Sulawesi':[['Makassar',119.4,-5.18,119.46,-5.12],['Manado',124.82,1.45,124.88,1.5]]}};
 
+// ---------- Round 3 decks ----------
+D.rsign={n:'Road signs',k:'Which country uses this sign style?',c:[
+['Yellow-filled warning triangle with a thin red outline, Latin signs with ł','Poland','Poland’s warning signs are yellow with a thin red outline. Other yellow-triangle countries: Finland, Sweden, Iceland, North Macedonia, Greece.',['Poland','Germany','Czechia','Lithuania']],
+['Yellow-filled warning triangles in a Nordic forest, Swedish words','Sweden','Nordic countries use yellow so signs stay visible in snow. Finland and Iceland do too; Norway and Denmark use white.',['Sweden','Norway','Denmark','Estonia']],
+['Yellow direction signs with black text','Norway','Sweden and Finland use blue direction signs.',['Norway','Sweden','Finland','Denmark']],
+['Blue direction-sign arrows that are blue right to the tip','Sweden','Finland’s blue arrows have a white tip.',['Sweden','Finland','Norway','Estonia']],
+['Very low white direction signs, close to the ground','Denmark','Danish signs often sit low with a white background.',['Denmark','Norway','Sweden','Finland']],
+['Green direction signs with white lettering, Latin script, flat farmland','Poland','Poland’s main direction signs are green.',['Poland','Czechia','Hungary','Lithuania']],
+['All direction signs white text on blue, letters ș and ț','Romania','Romanian direction signs are blue regardless of road class.',['Romania','Hungary','Bulgaria','Croatia']],
+['Pedestrian-crossing sign with just one horizontal line behind the walker','Poland','The only European pedestrian sign with a single line.',['Poland','Spain','Switzerland','Bulgaria']],
+['Pedestrian-crossing sign with 8 zebra stripes','Spain','Switzerland uses 7; Bulgaria 4; most of the Balkans 5.',['Spain','Switzerland','Bulgaria','Poland']],
+['Pedestrian-crossing sign with 7 zebra stripes','Switzerland','Spain uses 8.',['Switzerland','Spain','Bulgaria','Poland']],
+['Yellow town-entry signs with black text','Germany','Town name signs are yellow in Germany.',['Germany','France','Netherlands','Poland']],
+['Give-way sign with red text','New Zealand','Australia’s give-way signs have black text; New Zealand also paints the triangle on the road.',['New Zealand','Australia','United Kingdom','Ireland']],
+['Give-way sign with black text','Australia','New Zealand’s use red text.',['Australia','New Zealand','South Africa','Ireland']],
+['Yellow diamond warning signs in East Asia, driving left','Japan','Japan uses American-style yellow diamonds; South Korea and Taiwan drive right.',['Japan','South Korea','Taiwan','China']],
+['Road signs mounted on a white square backing board','Singapore','Singapore’s signs also have a distinctive rounded font.',['Singapore','Malaysia','Thailand','Indonesia']]],
+ cat:'Country ID',why:'Every country standardises its signs. Shape, fill colour and small details like zebra stripes or arrow tips are national tells.',rel:'reliable'};
+
+D.guard={n:'Guardrails',k:'Which country has guardrails like this?',c:[
+['Yellow-orange reflectors every few metres on the guardrail','Spain','These reflectors aren’t found elsewhere in Europe.',['Spain','Portugal','Italy','France']],
+['Guardrail wider in the middle section (type B)','Czechia / Slovakia','Both countries use this special type B guardrail. Serbia has flat B-type rails too.',['Czechia / Slovakia','Poland','Hungary','Austria']],
+['Double guardrails stacked on top of each other, South America','Ecuador','Much less common elsewhere in South America.',['Ecuador','Peru','Colombia','Chile']],
+['Orange guardrail reflectors in the Baltics','Lithuania','Not on every guardrail. Latvia’s are white or red.',['Lithuania','Latvia','Estonia','Poland']],
+['Red guardrail reflectors with a white one on the back, flat Gulf desert','Qatar','Sometimes yellow on the front.',['Qatar','Oman','Jordan','Israel']],
+['Every guardrail reflector red, rugged desert mountains','Oman','Oman’s guardrail reflectors are all red.',['Oman','Qatar','UAE','Jordan']],
+['Rounded guardrails, Cyrillic signs, no antenna on the Google car','North Macedonia','Serbia’s guardrails are flat.',['North Macedonia','Serbia','Bulgaria','Russia']],
+['Yellow-painted guardrails on rural mountain roads, Balkans','Montenegro','Common on Montenegro’s rural roads.',['Montenegro','Croatia','Slovenia','Greece']],
+['Lollipop-shaped round reflectors on guardrails','Japan','Also seen on some guardrails in Southeast Asia.',['Japan','Germany','USA','Australia']],
+['Thin white posts with a red or green reflector, attached to the guardrail, French signs','Quebec (Canada)','Quebec’s bollards always sit on guardrails.',['Quebec (Canada)','France','Belgium','Switzerland']]],
+ cat:'Country ID',why:'Guardrails line most highways and mountain roads, and their shape and reflector colours are national standards.',rel:'reliable'};
+
+D.arch={n:'Architecture',k:'Where are these buildings?',c:[
+['Brick terraced houses with a white band just under the roof, flat polder land','Netherlands','Dutch brick houses, steeples, greenhouses and wind turbines.',['Netherlands','Belgium','Germany','United Kingdom']],
+['Red wooden houses with white trim','Sweden','Also in Norway and Finland, but red houses are much less common in rural Norway.',['Sweden','Denmark','Netherlands','Estonia']],
+['Thatched round huts in treeless mountains','Lesotho','A classic Lesotho sight.',['Lesotho','South Africa','Kenya','Rwanda']],
+['Houses hidden behind high walls, steep green hills','Rwanda','High-walled properties are typical in Rwanda.',['Rwanda','Kenya','Senegal','Ghana']],
+['Wooden houses on stilts','Cambodia','Also in parts of Thailand and Laos.',['Cambodia','Malaysia','Japan','Philippines']],
+['Big white houses with dark wooden balconies and shutters','Switzerland','Alpine style; Austria and southern Germany look similar.',['Switzerland','Netherlands','Spain','Poland']],
+['Huge boat-shaped roofs on houses built on stilts','Indonesia (South Sulawesi)','Tongkonan houses: only in a small part of South Sulawesi.',['Indonesia (South Sulawesi)','Thailand','Philippines','Malaysia']],
+['Brightly painted houses dotted on bare rocky land','Greenland','Vivid red, blue and yellow houses.',['Greenland','Iceland','Norway','Faroe Islands']],
+['Blue-and-white tiled house fronts (azulejos)','Portugal','Also seen in Brazil, but common across Portugal.',['Portugal','Spain','Italy','Greece']],
+['One- or two-storey wooden houses with siding, big lawns','USA / Canada','Typical of the eastern US and Canada.',['USA / Canada','United Kingdom','Germany','Japan']],
+['Elaborate tiled roofs with wooden supports, tiny lots, vending machines','Japan','Japanese towns pack small houses tightly together.',['Japan','South Korea','Thailand','Taiwan']]],
+ cat:'Country ID',why:'Buildings are visible from far away and change slowly; they’re often the best clue when there’s no text.',rel:'regional'};
+
+D.terr={n:'Surfaces & terrain',k:'Which country fits this road and landscape?',c:[
+['Narrow brick-paved roads and brick rumble strips','Netherlands','Many Dutch roads look like cycle lanes.',['Netherlands','Belgium','Denmark','Germany']],
+['Barren treeless volcanic land','Iceland','Almost no trees anywhere.',['Iceland','Norway','Scotland (UK)','Faroe Islands']],
+['Divided highways with a median, even in rural areas, Mediterranean hills','Turkey','Divided highways are far more common in Turkey than in other Mediterranean countries.',['Turkey','Greece','Italy','Spain']],
+['Double centre lines everywhere, all-white road lines','Poland','Double middle lines are very common in Poland.',['Poland','Czechia','Lithuania','Germany']],
+['Yellow road lines only on dangerous mountain roads, Latin signs with ș','Romania','Romania is otherwise all-white; yellow marks risky or snowy sections.',['Romania','Hungary','Bulgaria','Serbia']],
+['White or yellow centre lines, always-white edge lines, tropical, driving left','Indonesia','Indonesian centre lines can be either colour.',['Indonesia','Malaysia','Thailand','Philippines']],
+['Grainy, coarse chip-seal pavement in a big flat state','Texas (USA)','Texan roads have a distinctly rough surface.',['Texas (USA)','Ohio (USA)','Ontario (Canada)','Mexico']]],
+ cat:'Country ID',why:'Road surfaces and terrain are in every single round, even when nothing else is.',rel:'regional'};
+
+D.cam={n:'Cameras & coverage',k:'What does this camera or coverage clue tell you?',c:[
+['Low resolution, a blurry halo in the sky, a big car blur','Gen 2 camera','The easiest generation to spot: grainy, with a halo at the top of the sky.',['Gen 2 camera','Gen 3 camera','Gen 4 camera','Trekker']],
+['Good resolution but washed-out colours, greyish sky even on sunny days, visible car blur','Gen 3 camera','Gen 3 is much sharper than Gen 2 but dull-looking.',['Gen 3 camera','Gen 2 camera','Gen 4 camera','Trekker']],
+['Very crisp, high-resolution, vivid colours','Gen 4 camera','The newest and highest-quality Google camera.',['Gen 4 camera','Gen 3 camera','Gen 2 camera','Trekker']],
+['Gen 2 coverage somewhere in southern Africa','South Africa','In that region, Gen 2 means South Africa.',['South Africa','Botswana','Lesotho','Eswatini']],
+['Visible roof rack when looking straight down','Senegal, Ghana, Kenya, Mongolia or Kyrgyzstan','These countries’ Google cars carry visible roof racks.',['Senegal, Ghana, Kenya, Mongolia or Kyrgyzstan','France, Germany, Spain or Italy','USA, Canada or Mexico','Japan, South Korea or Taiwan']],
+['Silver Google car with four visible bars, Gen 3','Kyrgyzstan','All Kyrgyz coverage is Gen 3.',['Kyrgyzstan','Mongolia','Kazakhstan','Russia']],
+['No antenna on the Google car, flat B-type guardrails, Cyrillic','Serbia','North Macedonia’s car also lacks an antenna, but its guardrails are rounded.',['Serbia','Bulgaria','Russia','Ukraine']],
+['Rifts (stitching tears) in Gen 3 coverage, Spanish signs','Oaxaca (Mexico)','In Mexico, rifts mean Oaxaca state almost every time.',['Oaxaca (Mexico)','Mexico City','Guatemala','Colombia']],
+['Blue Google car in North America','Gen 4 coverage (USA or Mexico)','The car only appears blue in Gen 4; Mexico’s older car is white.',['Gen 4 coverage (USA or Mexico)','Gen 2 coverage','Canada only','Trekker']],
+['Camera mounted very low on the car, South Asia, driving left','Sri Lanka','Sri Lanka’s Gen 4 coverage uses a low camera mount.',['Sri Lanka','India','Bangladesh','Thailand']],
+['Trekker coverage with a lime-green hat or black-and-white beanie visible, remote towns','Alaska (USA)','Nome, Unalakleet and Galena are covered only by trekker.',['Alaska (USA)','Iceland','Greenland','Canada']]],
+ cat:'Advanced meta',why:'Camera and car clues come from how the coverage was filmed, not the place itself; they can rule out whole regions instantly but change when Google re-films.',rel:'variable',rev:'December 2026'};
+
 </script>
 <script>
 {
@@ -779,11 +849,11 @@ const today=()=>dstr(Date.now());
 const REL={stable:'Stable fact',reliable:'Reliable',regional:'Regional tendency',variable:'Changes with coverage'};
 
 /* ---------- state, storage, migration, merge ---------- */
-const blank=()=>({v:2,c:{},log:{},x:{},ph:{},cr:{n:0,pts:0},set:{src:'panoramax',tok:'',tgt:30,newMax:20}});
+const blank=()=>({v:2,c:{},log:{},x:{},ph:{},cr:{n:0,pts:0},set:{src:'auto',src2:1,tok:'',tgt:30,newMax:20}});
 let S=blank();
 function migrate(o){const now=Date.now();for(const k in o.c||{}){const r=o.c[k];if(!r)continue;S.c[k]={a:(r.r||0)+(r.w||0),r:r.r||0,s:Math.min(r.b||0,3),lap:r.w||0,due:now,last:now-DAY,ms:0}}}
 function load(){
- try{const s=JSON.parse(localStorage.getItem('geoT2')||'null');if(s&&s.v===2){S=Object.assign(blank(),s);S.set=Object.assign(blank().set,s.set||{});return}}catch(e){}
+ try{const s=JSON.parse(localStorage.getItem('geoT2')||'null');if(s&&s.v===2){S=Object.assign(blank(),s);S.set=Object.assign(blank().set,s.set||{});if(!S.set.src2){S.set.src='auto';S.set.src2=1}return}}catch(e){}
  try{const o=JSON.parse(localStorage.getItem('geoT')||'null');if(o&&o.c)migrate(o)}catch(e){}
 }
 function merge(r){
@@ -853,7 +923,7 @@ function clueFor(country,max=6){
   if(d==='drive'){if(c[0]===country||(ALIAS[country]||[]).includes(c[0]))t='Drives on the '+c[1].toLowerCase()}
   else if(matches(c[1],country))t=D[d].n+': '+c[0];
   if(t&&!by[d])by[d]=t}
- const order=['drive','alpha','street','dom','road','pole','bol','plate','sign','curb','fund','veg','phone','cur','car','africa','me','roadnum'];
+ const order=['drive','alpha','street','dom','road','pole','bol','plate','sign','rsign','guard','curb','arch','terr','fund','veg','phone','cur','car','africa','me','roadnum'];
  return order.filter(d=>by[d]).map(d=>by[d]).concat(Object.keys(by).filter(d=>!order.includes(d)).map(d=>by[d])).slice(0,max);
 }
 function looks(ans){const s=new Set();for(const p of parts(ans))(LOOK[p]||[]).forEach(x=>s.add(x));parts(ans).forEach(p=>s.delete(p));return[...s].slice(0,4)}
@@ -960,23 +1030,43 @@ let blocked=false;const recent=[];
 async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
 function subBox(b,s){const[,x1,y1,x2,y2]=b,w=Math.min(s,x2-x1),h=Math.min(s,y2-y1),x=x1+Math.random()*(x2-x1-w),y=y1+Math.random()*(y2-y1-h);return[x,y,x+w,y+h]}
 const bb=a=>a.map(v=>v.toFixed(5)).join(',');
+const PHONES=/^(apple|samsung|google|xiaomi|huawei|oneplus|motorola|oppo|vivo|realme|sony|nokia|lg|honor|fairphone|hmd)/i;
+function goodPmx(x,n){const p=x.properties||{},fov=(p['pers:interior_orientation']||{}).field_of_view;
+ const sem=((p.collection||{}).semantics||[]).concat(p.semantics||[]),tr=(sem.find(s=>s.key==='transport')||{}).value;
+ const who=String(((x.providers||[])[0]||{}).name||'').toLowerCase();
+ if(/mapcomplete/.test(who))return false;
+ if(tr&&/foot|walk|bike|bicycle|cycle|boat|scooter/i.test(tr))return false;
+ if(tr==='car'||fov===360)return true;
+ return n>=4&&(!fov||fov>=65)}
 async function pmx(b){
  const j=await getJSON('https://api.panoramax.xyz/api/search?limit=60&bbox='+bb(b));
- const f=((j&&j.features)||[]).filter(x=>x.assets&&(x.assets.sd||x.assets.thumb)&&!recent.includes(x.id));if(!f.length)return null;
+ const all=((j&&j.features)||[]),cnt={};all.forEach(x=>{cnt[x.collection]=(cnt[x.collection]||0)+1});const f=all.filter(x=>x.assets&&(x.assets.sd||x.assets.thumb)&&!recent.includes(x.id)&&goodPmx(x,cnt[x.collection]||1));if(!f.length)return null;
  const x=rnd(f),p=x.properties||{},lic=(x.links||[]).find(l=>l.rel==='license'),g=(x.geometry||{}).coordinates||[],fov=(p['pers:interior_orientation']||{}).field_of_view;
  return{id:x.id,src:(x.assets.sd||x.assets.thumb).href,alt:x.assets.thumb&&x.assets.thumb.href,by:((x.providers||[])[0]||{}).name||'Panoramax contributor',lic:lic?String(lic.title||'').replace(/^License for this object \(/,'').replace(/\)$/,''):'see source',page:'https://api.panoramax.xyz/#focus=pic&pic='+encodeURIComponent(x.id),lon:g[0],lat:g[1],pano:fov===360,date:String(p.datetime||'').slice(0,10),site:'Panoramax'};
 }
+const MF='id,thumb_1024_url,thumb_2048_url,captured_at,creator,computed_geometry,geometry,is_pano';
 async function mly(b){
- const j=await getJSON('https://graph.mapillary.com/images?fields=id,thumb_1024_url,thumb_2048_url,captured_at,creator,computed_geometry,geometry,is_pano&limit=50&bbox='+bb(b)+'&access_token='+encodeURIComponent(S.set.tok));
+ let j=await getJSON('https://graph.mapillary.com/images?fields='+MF+'&is_pano=true&limit=50&bbox='+bb(b)+'&access_token='+encodeURIComponent(S.set.tok));
+ if(!((j&&j.data)||[]).length)j=await getJSON('https://graph.mapillary.com/images?fields='+MF+'&limit=50&bbox='+bb(b)+'&access_token='+encodeURIComponent(S.set.tok));
  const f=((j&&j.data)||[]).filter(x=>x.thumb_1024_url&&!recent.includes(x.id));if(!f.length)return null;
  const x=rnd(f),g=(x.computed_geometry||x.geometry||{}).coordinates||[];
- return{id:x.id,src:x.thumb_2048_url||x.thumb_1024_url,alt:x.thumb_1024_url,by:(x.creator||{}).username||'Mapillary contributor',lic:'CC BY-SA 4.0',page:'https://www.mapillary.com/app/?pKey='+encodeURIComponent(x.id),lon:g[0],lat:g[1],pano:!!x.is_pano,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',site:'Mapillary'};
+ return mlyRec(x);
 }
-async function getPhoto(boxes){
- const useM=S.set.src==='mapillary'&&S.set.tok;let lastErr=null;
- for(const b of shuffle(boxes.slice())){for(const sz of[0.03,0.08,null]){
+function mlyRec(x){const g=(x.computed_geometry||x.geometry||{}).coordinates||[];return{id:x.id,src:x.thumb_2048_url||x.thumb_1024_url,alt:x.thumb_1024_url,by:(x.creator||{}).username||'Mapillary contributor',lic:'CC BY-SA 4.0',page:'https://www.mapillary.com/app/?pKey='+encodeURIComponent(x.id),lon:g[0],lat:g[1],pano:!!x.is_pano,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',site:'Mapillary'}}
+const FEAT={'Utility poles':'object--support--utility-pole','Street lights':'object--street-light','Traffic lights':'object--traffic-light--general-upright','Guardrails':'construction--barrier--guard-rail'};
+async function mlyFeat(b,val){
+ const j=await getJSON('https://graph.mapillary.com/map_features?fields=id,object_value,images&object_values='+encodeURIComponent(val)+'&limit=30&bbox='+bb(b)+'&access_token='+encodeURIComponent(S.set.tok));
+ const fs=shuffle(((j&&j.data)||[]).slice());
+ for(const f of fs.slice(0,4)){const ims=Array.isArray(f.images)?f.images:((f.images||{}).data||[]);const im=ims.length&&rnd(ims);if(!im||recent.includes(im.id))continue;
+  const x=await getJSON('https://graph.mapillary.com/'+encodeURIComponent(im.id)+'?fields='+MF+'&access_token='+encodeURIComponent(S.set.tok));
+  if(x&&x.thumb_1024_url)return mlyRec(x)}
+ return null}
+const useMly=()=>!!S.set.tok&&S.set.src!=='panoramax';
+async function getPhoto(boxes,feat){
+ const useM=useMly();let lastErr=null;
+ for(const b of shuffle(boxes.slice())){for(const sz of(feat?[0.02,0.02,0.05]:useM?[0.02,0.05,0.09]:[0.03,0.08,null])){
   const box=sz?subBox(b,sz):b.slice(1);
-  try{const r=useM?await mly(box):await pmx(box);if(r){recent.push(r.id);if(recent.length>40)recent.shift();r.place=b[0];return r}}
+  try{const r=feat?await mlyFeat(box,FEAT[feat]):useM?await mly(box):await pmx(box);if(r){recent.push(r.id);if(recent.length>40)recent.shift();r.place=b[0];return r}}
   catch(e){lastErr=e;if(e instanceof TypeError){blocked=true;throw e}}
  }}
  if(lastErr&&useM)throw lastErr;return null;
@@ -995,15 +1085,17 @@ const osm=(lat,lon,z=12)=>`https://www.openstreetmap.org/?mlat=${(+lat).toFixed(
 const linkRow=p=>`<div class="row"><a href="${esc(p.page)}" target="_blank" rel="noopener">Open photo on ${esc(p.site)}</a>${p.lat!=null?`<a href="${esc(osm(p.lat,p.lon,14))}" target="_blank" rel="noopener">Show on map</a>`:''}</div>`;
 
 /* ---------- round trainer ---------- */
-let rm='photo',cont='All',regC='Brazil',busy=false;const lastC=[];
+let rm='photo',cont='All',regC='Brazil',featK='Utility poles',busy=false;const lastC=[];
 function rOpts(){
- if(rm==='photo')$('rOpts').innerHTML=`<label class="small" for="contSel">Region</label><select id="contSel">${['All',...Object.keys(CONT)].map(c=>`<option${c===cont?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
+ const contSel=`<label class="small" for="contSel">Region</label><select id="contSel">${['All',...Object.keys(CONT)].map(c=>`<option${c===cont?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
+ if(rm==='feat')$('rOpts').innerHTML=`<label class="small" for="featSel">Feature</label><select id="featSel">${Object.keys(FEAT).map(f=>`<option${f===featK?' selected':''}>${esc(f)}</option>`).join('')}</select>`+contSel;
+ else if(rm==='photo')$('rOpts').innerHTML=`<label class="small" for="contSel">Region</label><select id="contSel">${['All',...Object.keys(CONT)].map(c=>`<option${c===cont?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
  else if(rm==='region')$('rOpts').innerHTML=`<label class="small" for="regSel">Country</label><select id="regSel">${Object.keys(PR).map(c=>`<option${c===regC?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
  else $('rOpts').innerHTML='';
- $('rNote').textContent=rm==='clue'?'Reveal clues one at a time. Fewer clues before a correct guess means more points; the region adds a bonus.':`Live street-level photos from ${S.set.src==='mapillary'&&S.set.tok?'Mapillary':'Panoramax'} (change in Settings). Photos are community uploads, so a few will be dull; skip those.`;
+ $('rNote').innerHTML=rm==='clue'?'Reveal clues one at a time. Fewer clues before a correct guess means more points; the region adds a bonus.':rm==='feat'?'Mapillary finds photos where its software has detected the feature you picked, so you learn the real thing, not a drawing. Needs your Mapillary token.':(useMly()?'Live street photos from Mapillary, preferring car-mounted 360\u00b0 shots.':'Live street photos from Panoramax, filtered to car-mounted and wide-angle shots. <b>For GeoGuessr-quality photos, add a free Mapillary token in <a href="#settings">Settings</a>.</b>');
 }
 $('rMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rm=b.dataset.m;[...$('rMode').children].forEach(x=>x.setAttribute('aria-pressed',x===b));rOpts();newRound()});
-$('rOpts').addEventListener('change',e=>{if(e.target.id==='contSel')cont=e.target.value;if(e.target.id==='regSel')regC=e.target.value;newRound()});
+$('rOpts').addEventListener('change',e=>{if(e.target.id==='contSel')cont=e.target.value;if(e.target.id==='regSel')regC=e.target.value;if(e.target.id==='featSel')featK=e.target.value;newRound()});
 function choicesFor(ans,poolC){
  const lk=[...(LOOK[ans]||[])].filter(x=>poolC.includes(x));const pick=shuffle(lk).slice(0,3);
  const rest=shuffle(poolC.filter(x=>x!==ans&&!pick.includes(x)));while(pick.length<3&&rest.length)pick.push(rest.pop());
@@ -1014,28 +1106,30 @@ function blockedMsg(){$('stage').innerHTML=`<p><b>Photos can’t load here.</b> 
 async function newRound(){
  if(rm==='clue')return clueRound();
  if(blocked)return blockedMsg();
+ if(rm==='feat'&&!S.set.tok){$('stage').innerHTML='<p><b>Feature photos need a Mapillary token.</b> Mapillary is the only free photo source that tags poles, guardrails and lights in its photos.</p><ol class="small"><li>Sign in at mapillary.com (free).</li><li>Dashboard \u2192 Developers \u2192 Register application (read access is enough).</li><li>Copy the Client Token (starts with MLY|) into Settings here.</li></ol><div class="row"><a class="btn" href="#settings" style="text-decoration:none">Open Settings</a></div>';return}
  if(busy)return;busy=true;
  $('stage').innerHTML='<div class="photo"><div class="load">Finding a street photo…</div></div>';
  try{
   let ans,boxes,options,region=null;
-  if(rm==='photo'){const poolC=(cont==='All'?Object.keys(PH):CONT[cont]).filter(c=>PH[c]);
+  const feat=rm==='feat'?featK:null;
+  if(rm==='photo'||rm==='feat'){const poolC=(cont==='All'?Object.keys(PH):CONT[cont]).filter(c=>PH[c]);
    let cands=poolC.filter(c=>!lastC.includes(c));if(!cands.length)cands=poolC;ans=rnd(cands);boxes=PH[ans];options=choicesFor(ans,cont==='All'?Object.keys(PH):poolC)}
   else{ans=regC;const regs=Object.keys(PR[regC]);region=rnd(regs);boxes=PR[regC][region];options=shuffle(regs.slice()).slice(0,5);if(!options.includes(region))options[0]=region;options=shuffle(options)}
   let p=null,tries=0;
-  while(!p&&tries<3){p=await getPhoto(boxes);tries++;if(!p&&rm==='photo'){const poolC=(cont==='All'?Object.keys(PH):CONT[cont]);ans=rnd(poolC);boxes=PH[ans];options=choicesFor(ans,cont==='All'?Object.keys(PH):poolC)}}
+  while(!p&&tries<(feat?4:3)){p=await getPhoto(boxes,feat);tries++;if(!p&&rm!=='region'){const poolC=(cont==='All'?Object.keys(PH):CONT[cont]);ans=rnd(poolC);boxes=PH[ans];options=choicesFor(ans,cont==='All'?Object.keys(PH):poolC)}}
   if(!p){$('stage').innerHTML='<p>No photo found right now. The photo service may be busy.</p><div class="row"><button class="btn" id="rTry">Try again</button></div>';$('rTry').onclick=newRound;return}
   lastC.push(ans);if(lastC.length>6)lastC.shift();
-  const correct=rm==='photo'?ans:region,qk=rm==='photo'?'Which country is this?':`Which part of ${ans} is this?`;
+  const correct=rm==='region'?region:ans,qk=rm==='region'?`Which part of ${ans} is this?`:rm==='feat'?`Look at the ${featK.toLowerCase()}. Which country?`:'Which country is this?';
   $('stage').innerHTML=photoHTML(p)+`<h3 style="margin:14px 0 10px">${esc(qk)}</h3><div class="opts" id="rO">${options.map((o,i)=>`<button data-i="${i}"><i>${i+1}</i>${esc(o)}</button>`).join('')}</div><div class="fb" id="rF" aria-live="polite"></div><div class="row"><button class="btn" id="rN">Skip photo</button></div>`;
   mountPhoto(p);const t0=performance.now();let done=false;
   $('rN').onclick=newRound;
   $('rO').onclick=e=>{const b=e.target.closest('button');if(!b||done)return;done=true;const o=options[+b.dataset.i],ok=o===correct;
    [...$('rO').children].forEach((x,j)=>{x.disabled=true;if(options[j]===correct)x.className='ok';else if(x===b)x.className='bad'});
-   const pk=rm==='photo'?correct:ans+': '+correct;const ph=S.ph[pk]||(S.ph[pk]={a:0,r:0});ph.a++;if(ok)ph.r++;
+   const pk=rm==='region'?ans+': '+correct:(rm==='feat'?featK+': ':'')+correct;const ph=S.ph[pk]||(S.ph[pk]={a:0,r:0});ph.a++;if(ok)ph.r++;
    const L=S.log[today()]||(S.log[today()]={n:0,r:0,ms:0,nw:0});L.n++;if(ok)L.r++;L.ms+=Math.min(60000,Math.round(performance.now()-t0));
    if(!ok){const xk=correct+' → '+o;S.x[xk]=(S.x[xk]||0)+1}
    save();render();
-   const tips=rm==='photo'?clueFor(correct):regionTips(correct),lk=rm==='photo'?looks(correct):[];
+   const tips=rm==='region'?regionTips(correct):clueFor(correct),lk=rm==='region'?[]:looks(correct);
    $('rF').innerHTML=`<p><b>${ok?'Correct.':'It’s '+esc(correct)+'.'}</b> Taken near ${esc(p.place)}${rm==='region'?', '+esc(ans):''}.</p>`+
     (tips.length?`<p class="small" style="margin-top:10px">What to look for in ${esc(correct)}:</p><ul class="clues">${tips.map(t=>`<li class="m">${esc(t)}</li>`).join('')}</ul>`:'')+
     (lk.length?`<p class="small">Lookalikes: ${esc(lk.join(', '))}.${!ok&&lk.includes(o)?' You picked one of them; use Compare to train the split.':''}</p>`:'')+
