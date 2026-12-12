@@ -1053,7 +1053,7 @@ async function mly(b){
  return mlyRec(x);
 }
 function mlyRec(x){const g=(x.computed_geometry||x.geometry||{}).coordinates||[];return{id:x.id,src:x.thumb_2048_url||x.thumb_1024_url,alt:x.thumb_1024_url,by:(x.creator||{}).username||'Mapillary contributor',lic:'CC BY-SA 4.0',page:'https://www.mapillary.com/app/?pKey='+encodeURIComponent(x.id),lon:g[0],lat:g[1],pano:!!x.is_pano,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',site:'Mapillary'}}
-const FEAT={'Utility poles':'object--support--utility-pole','Street lights':'object--street-light','Traffic lights':'object--traffic-light--general-upright','Guardrails':'construction--barrier--guard-rail'};
+const FEAT={'Utility poles':'object--support--utility-pole','Bollards and posts':'object--bollard','Guardrails':'construction--barrier--guard-rail','Shop and ad signs':'object--sign--advertisement','Street lights':'object--street-light','Traffic lights':'object--traffic-light--general-upright'};
 async function mlyFeat(b,val){
  const j=await getJSON('https://graph.mapillary.com/map_features?fields=id,object_value,images&object_values='+encodeURIComponent(val)+'&limit=30&bbox='+bb(b)+'&access_token='+encodeURIComponent(S.set.tok));
  const fs=shuffle(((j&&j.data)||[]).slice());
@@ -1106,7 +1106,7 @@ function blockedMsg(){$('stage').innerHTML=`<p><b>Photos can’t load here.</b> 
 async function newRound(){
  if(rm==='clue')return clueRound();
  if(blocked)return blockedMsg();
- if(rm==='feat'&&!S.set.tok){$('stage').innerHTML='<p><b>Feature photos need a Mapillary token.</b> Mapillary is the only free photo source that tags poles, guardrails and lights in its photos.</p><ol class="small"><li>Sign in at mapillary.com (free).</li><li>Dashboard \u2192 Developers \u2192 Register application (read access is enough).</li><li>Copy the Client Token (starts with MLY|) into Settings here.</li></ol><div class="row"><a class="btn" href="#settings" style="text-decoration:none">Open Settings</a></div>';return}
+ if(rm==='feat'&&!S.set.tok){$('stage').innerHTML='<p><b>Feature photos need a Mapillary token.</b> Mapillary is the only free photo source that tags poles, bollards, guardrails, signs and lights in its photos.</p><ol class="small"><li>Sign in at mapillary.com (free).</li><li>Dashboard \u2192 Developers \u2192 Register application (read access is enough).</li><li>Copy the Client Token (starts with MLY|) into Settings here.</li></ol><div class="row"><a class="btn" href="#settings" style="text-decoration:none">Open Settings</a></div>';return}
  if(busy)return;busy=true;
  $('stage').innerHTML='<div class="photo"><div class="load">Finding a street photo…</div></div>';
  try{
