@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GeoGuessr trainer</title>
+<meta name="claude:search" content="A GeoGuessr training app with spaced-repetition drills on country clues (driving side, road paint, poles, bollards, plates, scripts, domains, currency, vegetation), regional decks, a comparison mode for lookalike countries, a round trainer with real street-level photos from Panoramax or Mapillary and progressive clue rounds, and a progress dashboard. Styled like an asphalt road with yellow lane markings.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#121416);--ink:light-dark(#16191d,#eceae4);--mute:light-dark(#5b6068,#a3a8ae);--card:light-dark(#fff,#1c1f23);--line:light-dark(#dcd8cd,#2d3238);--road:#22262b;--road2:#2c3137;--yel:#f5c400;--ok:#2f9e5b;--bad:#d9412b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}h2{font-size:clamp(26px,5vw,36px);font-weight:900;margin-bottom:12px}h3{font-size:20px}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.scroll{overflow-x:auto;display:flex;gap:8px;padding-bottom:4px}.scroll>*{flex:none}
+.note{color:var(--mute);max-width:70ch}.small{font-size:13px;color:var(--mute)}
+.btn{background:var(--yel);color:#16191d;border:0;border-radius:10px;padding:12px 20px;min-height:46px;font-weight:800}
+.ghost{background:transparent;color:inherit;border:2px solid var(--line);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600}
+.dark .ghost{border-color:#4a5058;color:#d6d8dc}
+.chips button{border:2px solid var(--line);background:transparent;color:inherit;border-radius:99px;padding:8px 14px;min-height:44px;font-size:15px;font-weight:600}
+.dark .chips button{border-color:#4a5058;color:#e6e4de}
+.chips button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#16191d}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.dark{background:var(--road);color:#f2f0ea}.dark .note,.dark .small{color:#b0b4ba}
+section[data-view]{display:none;padding:28px 0 48px}section[data-view].on{display:block}
+.badge{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:#3a4047;color:#e6e4de;margin-inline-start:6px;vertical-align:middle}
+.badge.variable{background:#7a4b00;color:#fff}.badge.regional{background:#264d73;color:#fff}.badge.stable{background:#24583a;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--road);color:#f2f0ea;padding:18px 0 0}
+#top h1{font-size:clamp(30px,6vw,46px);font-weight:900}
+#top p{color:#c4c7cc;margin:4px 0 10px;max-width:60ch}
+nav.scroll a{color:#f2f0ea;text-decoration:none;padding:12px 6px;font-weight:700;font-size:15px;border-bottom:3px solid transparent}
+nav.scroll a[aria-current=page]{border-color:var(--yel);color:var(--yel)}
+.lane{height:8px;background:repeating-linear-gradient(90deg,var(--yel) 0 44px,transparent 44px 70px)}
+</style>
+<header id="top"><div class="w">
+<h1>GeoGuessr trainer</h1>
+<p>Spaced-repetition drills, real street photos and lookalike training. Missed cards come back sooner; confident answers space out.</p>
+<nav class="scroll" id="nav"><a href="#today">Today</a><a href="#drill">Drill</a><a href="#rounds">Round trainer</a><a href="#compare">Compare</a><a href="#sheets">Cheat sheets</a><a href="#plan">Plan</a><a href="#settings">Settings</a></nav>
+</div><div class="lane"></div></header>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin-bottom:22px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.tile b{display:block;font-size:clamp(30px,6vw,40px);font-weight:900;line-height:1}
+.tile span{font-size:14px;color:var(--mute)}
+.tile.hi b{color:var(--ok)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.bar{display:grid;grid-template-columns:minmax(0,8em) 1fr 6.2em;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.bar>div{height:10px;background:light-dark(#e6e2d8,#30353b);border-radius:5px;overflow:hidden}.bar>div>i{display:block;height:100%;background:var(--yel)}
+.bar em{font-style:normal;color:var(--mute);text-align:end}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:130px;margin-top:10px}
+.week div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mute)}
+.week i{display:block;width:100%;max-width:34px;background:var(--yel);border-radius:5px 5px 0 0;min-height:2px}
+.list{list-style:none;padding:0;margin:8px 0 0}.list li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.list li span{color:var(--mute)}
+.target{height:14px;background:light-dark(#e6e2d8,#30353b);border-radius:7px;overflow:hidden;margin:8px 0}.target i{display:block;height:100%;background:var(--ok)}
+</style>
+<section data-view="today"><div class="w">
+<h2 id="tHead">Today</h2>
+<div class="tiles">
+<div class="tile hi"><b id="dMast">0%</b><span>Overall mastery</span></div>
+<div class="tile"><b id="dAcc">–</b><span>Accuracy</span></div>
+<div class="tile"><b id="dStreak">0</b><span>Day streak</span></div>
+<div class="tile"><b id="dDue">0</b><span>Cards due now</span></div>
+<div class="tile"><b id="dTime">–</b><span>Avg answer time</span></div>
+</div>
+<div class="panel"><h3>Daily target</h3><div class="target"><i id="tBar" style="width:0"></i></div><p class="small" id="tTxt"></p>
+<div class="row"><a class="btn" href="#drill" style="text-decoration:none">Review due cards</a><a class="ghost" href="#rounds" style="text-decoration:none">Play photo rounds</a></div></div>
+<div class="two">
+<div class="panel"><h3>Last 7 days</h3><p class="small">Reviews per day; label shows accuracy.</p><div class="week" id="wk"></div></div>
+<div class="panel"><h3>Performance by deck</h3><p class="small">Accuracy, with cards mastered.</p><div id="deckPerf"></div></div>
+<div class="panel"><h3>Weakest answers</h3><ul class="list" id="weakL"></ul></div>
+<div class="panel"><h3>Strongest answers</h3><ul class="list" id="strongL"></ul></div>
+<div class="panel"><h3>Most confused</h3><p class="small">What you picked instead of the right answer.</p><ul class="list" id="confL"></ul></div>
+<div class="panel"><h3>Photo rounds</h3><ul class="list" id="photoL"></ul></div>
+</div>
+<p class="small">A card is mastered after it survives a 7-day gap and you answer it confidently again. Guesses don't count toward mastery.</p>
+</div></section>
+
+<style>
+#drillV .qc{background:var(--road2);border-radius:14px;padding:clamp(16px,4vw,30px);max-width:820px;touch-action:pan-y}
+.qk{font-size:13px;color:var(--yel);font-weight:700}
+#qP{font-size:clamp(28px,6vw,46px);font-weight:900;line-height:1.1;margin:8px 0 6px;overflow-wrap:anywhere}
+#qP .vis{max-width:460px}
+#qS{color:#c4c7cc;margin:0 0 16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.opts button{background:#f2f0ea;color:#16191d;border:0;border-radius:10px;padding:14px 16px;min-height:56px;text-align:start;font-size:17px;font-weight:700;display:flex;gap:10px;align-items:center}
+.opts button i{font-style:normal;font-size:13px;color:#7a7f86;font-weight:800}
+.opts button.ok{background:var(--ok);color:#fff}.opts button.bad{background:var(--bad);color:#fff}.opts button:disabled{cursor:default}
+.opts button.ok i,.opts button.bad i{color:#fff}
+.fb{margin:16px 0 0;color:#e2e4e7}.fb b{color:var(--yel)}.fb p{margin:6px 0}
+.conf{display:none;gap:8px;flex-wrap:wrap;margin-top:12px}.conf.on{display:flex}
+.conf button{flex:1 1 120px;border:2px solid #4a5058;background:transparent;color:#f2f0ea;border-radius:10px;min-height:48px;font-weight:800}
+.conf button:hover{border-color:var(--yel)}
+.vis{width:100%;height:auto;display:block;border-radius:10px}
+.cat{font-size:12px;color:#b0b4ba;font-weight:800;margin:10px 0 4px}
+select{min-height:44px;border-radius:10px;padding:6px 10px;border:2px solid #4a5058;background:var(--road2);color:#f2f0ea;font-size:16px}
+</style>
+<section data-view="drill" class="dark" id="drillV"><div class="w">
+<h2>Drill</h2>
+<div class="row" style="margin:0 0 10px"><label class="small" for="catSel">Category</label><select id="catSel"></select>
+<label class="small" for="modeSel">Mode</label><select id="modeSel"><option value="due">Due &amp; new (spaced)</option><option value="weak">Weak spots</option><option value="all">Free practice</option></select></div>
+<div class="chips scroll" id="decks"></div>
+<div class="qc" id="qc">
+<div class="qk" id="qK" aria-live="polite"></div>
+<div id="qP"></div>
+<p id="qS"></p>
+<div class="opts" id="opts" role="group" aria-label="Answers"></div>
+<div class="fb" id="fb" aria-live="polite"></div>
+<div class="conf" id="conf" role="group" aria-label="How sure were you?"><button data-c="g">Guessed <span class="small">(G)</span></button><button data-c="u">Unsure <span class="small">(U)</span></button><button data-c="c">Confident <span class="small">(C)</span></button></div>
+<div class="row"><button class="btn" id="next">Next card</button><span class="small">Keys: 1–4 answer · G/U/C · Enter next · swipe left for next</span></div>
+</div>
+<p class="small" id="queueInfo"></p>
+</div></section>
+
+<style>
+#roundsV .stage{background:var(--road2);border-radius:14px;padding:clamp(14px,3vw,26px);max-width:900px}
+.photo{position:relative;border-radius:12px;overflow:hidden;background:#111;aspect-ratio:16/9}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo .credit{position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;font-size:12px;padding:3px 9px;border-radius:99px;max-width:90%}
+.photo .load{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;font-size:15px;text-align:center;padding:16px}
+.clues{list-style:none;padding:0;margin:10px 0}.clues li{padding:8px 12px;border-radius:8px;background:#353b42;margin-bottom:6px}
+.clues li.s{border-inline-start:5px solid var(--ok)}.clues li.m{border-inline-start:5px solid var(--yel)}.clues li.w{border-inline-start:5px solid #8a9098}
+.clues li small{display:block;color:#c4c7cc}
+.score{font-size:28px;font-weight:900;color:var(--yel)}
+#roundsV a{color:var(--yel)}
+</style>
+<section data-view="rounds" class="dark" id="roundsV"><div class="w">
+<h2>Round trainer</h2>
+<div class="chips scroll" id="rMode"><button data-m="photo" aria-pressed="true">Photo: country</button><button data-m="region" aria-pressed="false">Photo: region</button><button data-m="clue" aria-pressed="false">Clue rounds</button></div>
+<div class="row" style="margin:8px 0 12px" id="rOpts"></div>
+<div class="stage" id="stage"></div>
+<p class="small" id="rNote"></p>
+</div></section>
+
+<style>
+.cmpT{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+.cmpT th,.cmpT td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:start;vertical-align:top}
+.cmpT thead th{background:var(--road);color:#f2f0ea}
+.cmpT tbody th{color:var(--mute);font-weight:700;width:9em}
+#cmpQ .small{color:#b0b4ba}#cmpQ{background:var(--road2);color:#f2f0ea;border-radius:14px;padding:18px;max-width:820px;margin-top:12px}
+</style>
+<section data-view="compare"><div class="w">
+<h2>Compare lookalikes</h2>
+<p class="note">Countries that look alike, side by side. Learn the split, then drill only those countries.</p>
+<div class="chips scroll" id="cmpChips"></div>
+<div id="cmpBody"></div>
+</div></section>
+
+<style>
+details{border-bottom:1px solid var(--line);max-width:960px}
+summary{padding:14px 0;font-weight:800;font-size:18px;cursor:pointer;min-height:44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:6px 18px;padding:0 0 18px}
+.grid div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:5px 0;font-size:15px}
+.grid b{font-weight:800}.grid span{color:var(--mute);text-align:end}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px;padding:0 0 18px}
+figure{margin:0}figcaption{font-size:14px;color:var(--mute);margin-top:6px}figcaption b{display:block;color:var(--ink);font-size:16px}
+</style>
+<section data-view="sheets"><div class="w">
+<h2>Cheat sheets</h2>
+<p class="note">Every card, laid out for scanning. Drawings are simplified sketches of the key feature; the photo rounds show the real thing.</p>
+<div id="sh"></div>
+</div></section>
+
+<style>
+.wkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.wkp div{border-top:6px solid var(--yel);background:var(--card);border-radius:0 0 12px 12px;padding:16px;border:1px solid var(--line);border-top-width:6px}
+.wkp ul{margin:8px 0 0;padding-inline-start:18px;color:var(--mute)}.wkp li{margin-bottom:6px}
+.steps{display:grid;gap:10px;counter-reset:s;max-width:900px;margin-top:18px}
+.step{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.step::before{counter-increment:s;content:counter(s);width:40px;height:40px;border-radius:50%;background:var(--yel);color:#16191d;display:grid;place-items:center;font-weight:900}
+.step p{margin:4px 0 0;color:var(--mute)}
+</style>
+<section data-view="plan"><div class="w">
+<h2>Training plan</h2>
+<p class="note">About 20–30 minutes a day: clear your due cards, then 10 photo rounds, then play real games.</p>
+<div class="wkp">
+<div><h3>Week 1: halve the map</h3><ul><li>Drill Driving side, Road paint and Fundamentals</li><li>Photo rounds: guess only the continent at first</li><li>Habit: name the driving side out loud every round</li></ul></div>
+<div><h3>Week 2: read everything</h3><ul><li>Drill Alphabets, Street words, Domains</li><li>Compare: Baltics, Nordics, Slovenia/Slovakia/Croatia</li><li>Habit: pan 360° for text before moving</li></ul></div>
+<div><h3>Week 3: infrastructure</h3><ul><li>Drill Poles, Bollards, Plates, Chevrons</li><li>Compare: Hungary/Romania/Bulgaria, DACH, Australia/NZ/South Africa</li><li>Photo rounds on Europe only</li></ul></div>
+<div><h3>Week 4: regions</h3><ul><li>Drill the Regional ID decks</li><li>Region photo rounds for Brazil, USA, Russia, Japan</li><li>Clue rounds: aim for the region bonus</li></ul></div>
+</div>
+<h3 style="margin-top:28px">How to read a round</h3>
+<div class="steps">
+<div class="step"><div><b>Driving side and road lines</b><p>Two seconds, roughly half the world gone.</p></div></div>
+<div class="step"><div><b>Any writing</b><p>Script, then special letters, then words, domains, phone numbers and prices.</p></div></div>
+<div class="step"><div><b>Infrastructure</b><p>Poles, bollards, plates, chevrons, curbs: national standards.</p></div></div>
+<div class="step"><div><b>Landscape</b><p>Sun direction, soil, vegetation, terrain: they narrow the region once text runs out.</p></div></div>
+<div class="step"><div><b>Pin smart</b><p>Torn between two countries? Pin near the border between them. Big country with no region clue? Pin the populated part.</p></div></div>
+</div>
+<h3 style="margin-top:28px">Resources</h3>
+<ul class="note"><li><a href="https://www.plonkit.net">Plonkit</a>: country guides with photos.</li><li><a href="https://geohints.com">GeoHints</a>: side-by-side bollards, poles, scripts.</li><li><a href="https://learnablemeta.com">Learnable Meta</a>: in-game practice maps.</li><li><a href="https://panoramax.fr">Panoramax</a> and <a href="https://www.mapillary.com">Mapillary</a>: the open street photos used in photo rounds.</li></ul>
+</div></section>
+
+<style>
+#settingsV label{display:block;font-weight:700;margin-top:14px}
+#settingsV input[type=text],#settingsV input[type=number],#settingsV textarea,#settingsV select{width:100%;max-width:520px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 10px;font-size:16px}
+#settingsV textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:13px}
+</style>
+<section data-view="settings" id="settingsV"><div class="w">
+<h2>Settings</h2>
+<div class="panel">
+<h3>Photo source</h3>
+<label for="srcSel">Street photos come from</label>
+<select id="srcSel"><option value="panoramax">Panoramax (no setup)</option><option value="mapillary">Mapillary (needs your token)</option></select>
+<label for="tok">Mapillary client token</label>
+<input type="text" id="tok" placeholder="MLY|…" autocomplete="off" spellcheck="false">
+<p class="small">Get one free at mapillary.com → Dashboard → Developers → Register application. It stays in this browser only.</p>
+</div>
+<div class="panel">
+<h3>Daily goals</h3>
+<label for="tgt">Reviews per day</label><input type="number" id="tgt" min="5" max="300" step="5">
+<label for="newMax">New cards per day</label><input type="number" id="newMax" min="0" max="100" step="5">
+</div>
+<div class="panel">
+<h3>Move your progress</h3>
+<p class="small">Progress saves in this browser. To move it, copy the code here and paste it into the trainer on your other device. Imports merge card by card, keeping the most recent review of each.</p>
+<div class="row"><button class="btn" id="expB">Copy progress code</button><button class="ghost" id="impB">Import pasted code</button></div>
+<label for="io">Progress code</label><textarea id="io" spellcheck="false"></textarea>
+<p class="small" id="ioMsg" aria-live="polite"></p>
+</div>
+<div class="panel">
+<h3>Deck check</h3><p class="small" id="valMsg"></p>
+<h3 style="margin-top:14px">Reset</h3>
+<div class="row"><button class="ghost" id="reset">Erase all progress</button><span class="small" id="rc"></span></div>
+</div>
+<p class="small" id="sync"></p>
+</div></section>
+
+<footer class="dark" style="padding:16px 0;font-size:13px"><div class="w">Photos: Panoramax and Mapillary contributors, CC BY-SA 4.0 or Etalab 2.0, credited on each photo. Clues compiled from Plonkit-derived guides, GeoTips and community flashcards; Google car clues change with new coverage.</div></footer>
+
+<script>
+let CLIP=0;
+const L=(a,t)=>a.map(c=>[c,'Left',t]),R=(a,t)=>a.map(c=>[c,'Right',t]);
+const D={
+drive:{n:'Driving side',k:'Which side of the road?',fixed:['Left','Right'],c:[
+...L(['United Kingdom','Ireland','Japan','Australia','New Zealand','South Africa','India','Thailand','Malaysia','Indonesia','Sri Lanka','Bangladesh','Kenya','Uganda','Botswana','Eswatini','Lesotho','Singapore','Hong Kong','Malta','Cyprus','Bhutan','Tanzania','Zambia','Zimbabwe','Namibia','Mozambique','Malawi'],'Mostly former British territories, plus Japan, Thailand and Indonesia.'),
+...R(['United States','Canada','Mexico','Brazil','Argentina','Chile','Germany','France','Russia','Turkey','South Korea','Taiwan','Philippines','Cambodia','Mongolia','Israel','Rwanda','Senegal','Ghana','Nigeria','Tunisia','Madagascar','Morocco','Egypt','Ethiopia','Mali','Jordan','UAE','Qatar','Oman','Lebanon','Iraq','Saudi Arabia','Kuwait'],'Right is the default; learn the left-driving list and everything else is right.')]},
+alpha:{n:'Alphabets',k:'Which country uses these letters?',c:[
+['ő ű','Hungary','Double-acute accents are uniquely Hungarian.'],['ø æ å','Denmark / Norway','ø and æ rule out Sweden and Finland.'],['ä ö å (no ø)','Sweden / Finland','Finnish has double vowels and "kk"; Swedish doesn’t.'],['õ ä ö ü','Estonia','õ is the Estonian giveaway.'],['ą ę ł ż ś','Poland','ł and ż together mean Polish.'],['ș ț ă î','Romania','Comma-below ș and ț.'],['ř ů','Czechia','ř and ů are Czech only.'],['ľ ĺ ŕ ô','Slovakia','ľ and ô separate Slovak from Czech.'],['ğ ş ı','Turkey','Dotless ı and ğ.'],['ā ē ī ļ ņ ķ','Latvia','Macrons plus cedilla consonants.'],['ė į ų','Lithuania','ė and ų are Lithuanian.'],['þ ð','Iceland','Thorn and eth.'],['ë ç','Albania','Lots of ë, often word-final.'],['ã õ ç','Portugal / Brazil','Tilde vowels.'],['ć đ','Croatia','đ also appears in Serbian and Bosnian Latin.'],['š ž č (no ć, no đ)','Slovenia','Croatian would show ć or đ.'],['і ї є ґ','Ukraine','ї and є rule out Russian.'],['ы э ё','Russia','ы and э are absent in Ukrainian and Bulgarian.'],['ъ everywhere, no ы','Bulgaria','ъ is a frequent vowel in Bulgarian.'],['љ њ ђ ћ џ','Serbia','Serbian Cyrillic letters.'],['ќ ѓ ѕ','North Macedonia','Macedonian-only letters.'],['ә ғ қ ұ һ','Kazakhstan','ә and ұ mark Kazakh.'],['ң ө ү (no ә)','Kyrgyzstan','ң without Kazakh letters.'],['ө ү (no ң)','Mongolia','Long words, ө and ү, no ң.'],['ภาษาไทย','Thailand','Loopy Thai script.'],['ພາສາລາວ','Laos','Rounder than Thai, fewer loops.'],['ភាសាខ្មែរ','Cambodia','Khmer: dense, stacked characters.'],['සිංහල','Sri Lanka','Round, curly Sinhala.'],['বাংলা','Bangladesh','Bengali: a line hanging along the top.'],['ქართული','Georgia','Georgian: round with no capitals.'],['עברית','Israel','Hebrew: square letters, right to left.'],['Ελληνικά','Greece / Cyprus','Greek alphabet.'],['한국어','South Korea','Hangul: circles and boxes.'],['ひらがな カタカナ','Japan','Kana mixed with kanji.'],['हिन्दी','India','Devanagari: a bar along the top. Also used in Nepal.'],['தமிழ்','India / Sri Lanka','Tamil: round letters, no top bar. South India and northern Sri Lanka.'],['አማርኛ','Ethiopia','Ge’ez script: syllables with small hooks and feet.'],['ⵜⵉⴼⵉⵏⴰⵖ','Morocco','Tifinagh (Berber) script appears beside Arabic and French.'],['العربية','Arabic-speaking country','Arabic script, right to left. Narrow it with plates, landscape and English or French on signs.'],['ۆ ێ ڵ ڕ in Arabic script','Iraq','Kurdish (Sorani) letters: Iraqi Kurdistan.']]},
+dom:{n:'Domains',k:'Which country is this web domain?',c:[
+['.ee','Estonia'],['.lv','Latvia'],['.lt','Lithuania'],['.si','Slovenia'],['.sk','Slovakia'],['.hr','Croatia'],['.rs','Serbia'],['.ba','Bosnia and Herzegovina'],['.me','Montenegro'],['.mk','North Macedonia'],['.al','Albania'],['.bg','Bulgaria'],['.ro','Romania'],['.hu','Hungary'],['.cz','Czechia'],['.pl','Poland'],['.at','Austria'],['.ch','Switzerland'],['.be','Belgium'],['.lu','Luxembourg'],['.dk','Denmark'],['.se','Sweden'],['.no','Norway'],['.fi','Finland'],['.is','Iceland'],['.pt','Portugal'],['.gr','Greece'],['.ua','Ukraine'],['.kz','Kazakhstan'],['.kg','Kyrgyzstan'],['.mn','Mongolia'],['.kr','South Korea'],['.tw','Taiwan'],['.kh','Cambodia'],['.la','Laos'],['.my','Malaysia'],['.id','Indonesia'],['.ph','Philippines'],['.lk','Sri Lanka'],['.bd','Bangladesh'],['.za','South Africa'],['.bw','Botswana'],['.ls','Lesotho'],['.sz','Eswatini'],['.ke','Kenya'],['.ug','Uganda'],['.rw','Rwanda'],['.sn','Senegal'],['.gh','Ghana'],['.tn','Tunisia'],['.jo','Jordan'],['.il','Israel'],['.ae','United Arab Emirates'],['.br','Brazil'],['.ar','Argentina'],['.uy','Uruguay'],['.cl','Chile'],['.pe','Peru'],['.ec','Ecuador'],['.co','Colombia'],['.bo','Bolivia'],['.mx','Mexico'],['.gt','Guatemala'],['.cr','Costa Rica'],['.do','Dominican Republic'],['.ad','Andorra'],['.mt','Malta'],['.cy','Cyprus'],['.ng','Nigeria'],['.na','Namibia'],['.zw','Zimbabwe'],['.tz','Tanzania'],['.mg','Madagascar'],['.ma','Morocco'],['.eg','Egypt'],['.zm','Zambia'],['.mz','Mozambique'],['.et','Ethiopia'],['.ml','Mali'],['.ps','Palestine'],['.qa','Qatar'],['.om','Oman'],['.lb','Lebanon'],['.iq','Iraq'],['.kw','Kuwait'],['.sa','Saudi Arabia'],['.bh','Bahrain']]},
+street:{n:'Street words',k:'Where would you see this street word?',c:[
+['ulica / ul.','Poland','Also Croatia and Slovakia; Polish abbreviates to "ul."'],['ulice','Czechia','Czech spelling ends in -ice.'],['utca','Hungary','Hungarian: "utca", often "u."'],['gatan','Sweden','"-gatan" is attached to the name.'],['gade / vej','Denmark','Danish "-vej" vs Norwegian "-veien".'],['gate / veien','Norway','Norwegian "-veien" or "-vegen".'],['katu / tie','Finland','"-katu" in towns, "-tie" outside.'],['tänav / tee','Estonia','"tänav" is Estonian only.'],['iela','Latvia','Latvian street.'],['gatvė','Lithuania','Lithuanian street.'],['Straße / Str.','Germany / Austria','Also "-gasse" in Austria.'],['straat / weg','Netherlands','Also Flanders (Belgium).'],['rue','France','Also Belgium, Switzerland, Luxembourg.'],['calle','Spain / Latin America','Spanish-speaking countries.'],['rua','Portugal / Brazil','Portuguese-speaking countries.'],['strada / str.','Romania','Also Italian, but "str." is Romanian.'],['rruga','Albania','Albanian street.'],['cesta','Slovenia','Slovenian road.'],['sokak / cadde','Turkey','"Sk." and "Cd." on signs.'],['vegur / gata','Iceland','Icelandic road and street.'],['jalan / jln','Malaysia / Indonesia','Malay and Indonesian.'],['thanon','Thailand','Romanised Thai for road.'],['-ro / -gil','South Korea','Korean road-name system.'],['kalye / daan','Philippines','Filipino street and road.']]},
+fund:{n:'Fundamentals',k:'Signs, plates and lines',c:[
+['Sun due north at midday','Southern Hemisphere','In the north the sun sits to the south.',['Southern Hemisphere','Northern Hemisphere','Near the Equator','Can’t tell']],
+['European country with yellow centre lines','Norway','Finland does too; most of Europe uses white.',['Norway','Sweden','Denmark','Germany']],
+['Yellow plates, front and back, with blue EU strip','Netherlands','Luxembourg also uses yellow plates.',['Netherlands','Belgium','Germany','France']],
+['White plate on front, yellow on back','United Kingdom','Rear plates are yellow in the UK.',['United Kingdom','Ireland','France','Australia']],
+['Left driving, yellow edge lines, white centre','South Africa','Ireland also has yellow edge lines.',['South Africa','Australia','New Zealand','Japan']],
+['Speed limit signs in mph','United Kingdom','UK and US use mph; Ireland, Canada and Australia use km/h.',['United Kingdom','Ireland','Australia','Canada']],
+['Stop sign reads PARE','Brazil','Portugal and Spain use STOP; Mexico uses ALTO.',['Brazil','Mexico','Spain','Portugal']],
+['Stop sign reads ALTO','Mexico','Common in Mexico and Central America.',['Mexico','Brazil','Spain','Chile']],
+['Yellow diamond warning signs','Americas / Australia','Europe uses red-bordered triangles.',['Americas / Australia','Europe','Russia','Japan']],
+['Red-bordered triangle warning signs','Europe','Also much of Asia and Africa.',['Europe','United States','Canada','Australia']]]}
+};
+const W='#f2f2ee',Y='#f2c200',O='#f09a1a';
+const ln=(y,col,dash,w=4)=>`<line x1="0" x2="320" y1="${y}" y2="${y}" stroke="${col}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''}/>`;
+function road(c,e,x){
+ const cen={Y2:ln(71,Y)+ln(79,Y),yd:ln(75,Y,'28 18'),wd:ln(75,W,'28 18'),O:ln(75,O,'',5)}[c];
+ const ed={w:ln(28,W)+ln(122,W),y:ln(28,Y)+ln(122,Y),yd:ln(28,Y,'14 10')+ln(122,Y,'14 10'),n:''}[e];
+ const ex=x==='yy'?ln(123,Y,'',3)+ln(128,Y,'',3):x==='wk'?ln(40,Y,'',4)+ln(90,Y,'22 14'):'';
+ return `<svg class="vis" viewBox="0 0 320 150" role="img" aria-label="Road markings"><rect width="320" height="150" fill="#8fa86a"/><rect y="20" width="320" height="110" fill="#3b3f45"/>${ed}${cen}${ex}</svg>`;
+}
+const sc=b=>`<svg class="vis" viewBox="0 0 220 200" role="img" aria-label="Utility pole"><rect width="220" height="200" fill="#cfe2ee"/><rect y="172" width="220" height="28" fill="#8fa86a"/>${b}</svg>`;
+const wire=(y,c='#222',w=1.5)=>`<path d="M0 ${y} Q110 ${y+10} 220 ${y}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
+const P={
+usa:sc(`${wire(34)}${wire(40)}${wire(112)}<rect x="100" y="22" width="12" height="152" fill="#7a5534"/><rect x="62" y="38" width="88" height="7" fill="#6b4a2c"/><rect x="114" y="60" width="18" height="30" rx="5" fill="#9aa1a8"/><rect x="80" y="62" width="18" height="30" rx="5" fill="#9aa1a8"/>`),
+jp:sc(`${wire(30)}${wire(38)}${wire(46)}${wire(70)}${wire(78,'#333',3)}${wire(90)}<rect x="100" y="20" width="12" height="154" fill="#b9bcbf"/><rect x="113" y="54" width="22" height="26" fill="#8f969c"/>${[60,76,92,108].map((y,i)=>`<rect x="${i%2?112:92}" y="${y}" width="8" height="3" fill="#555"/>`).join('')}<rect x="99" y="122" width="14" height="50" fill="${Y}"/>${[0,1,2,3,4].map(i=>`<polygon points="99,${130+i*10} 113,${123+i*10} 113,${128+i*10} 99,${135+i*10}" fill="#222"/>`).join('')}`),
+hu:sc(`${wire(32)}${wire(40)}<polygon points="96,174 116,174 112,22 100,22" fill="#b8b8b0"/><rect x="74" y="34" width="64" height="5" fill="#666"/>${[48,64,80,96,112,128,144,160].map(y=>`<ellipse cx="106" cy="${y}" rx="2.6" ry="4.5" fill="#cfe2ee"/>`).join('')}`),
+au:sc(`${wire(34)}${wire(42)}<rect x="97" y="22" width="5" height="152" fill="#4a5058"/><rect x="112" y="22" width="5" height="152" fill="#4a5058"/><rect x="102" y="22" width="10" height="152" fill="#cbc5b8"/><rect x="74" y="36" width="66" height="6" fill="#4a5058"/>`),
+nl:sc(`<rect x="10" y="100" width="80" height="72" fill="#9a4a3a"/><polygon points="10,100 50,66 90,100" fill="#5a3a32"/><rect x="130" y="92" width="80" height="80" fill="#a85a44"/><polygon points="130,92 170,58 210,92" fill="#5a3a32"/><rect x="108" y="96" width="4" height="76" fill="#555"/><rect x="104" y="92" width="14" height="6" rx="2" fill="#555"/>`),
+uk:sc(`<rect x="104" y="26" width="10" height="148" fill="#6f4c2e"/>${[[220,70],[220,92],[220,114],[0,80],[0,100]].map(([x,y])=>`<line x1="109" y1="30" x2="${x}" y2="${y}" stroke="#222" stroke-width="1.2"/>`).join('')}<rect x="98" y="28" width="22" height="5" fill="#555"/>`),
+th:sc(`<rect x="100" y="20" width="12" height="154" fill="#b9bcbf"/>${[44,50,54,58,62,66,70,76].map((y,i)=>`<path d="M0 ${y} Q55 ${y+18-i*3} 106 ${y+4} T220 ${y-2+i}" stroke="#151515" stroke-width="2.2" fill="none"/>`).join('')}<path d="M88 58 q18 30 34 0 q-10 22 -34 6" stroke="#151515" stroke-width="2.5" fill="none"/>`),
+zab:sc(`${wire(40)}<rect x="104" y="40" width="10" height="134" fill="#7a5534"/><ellipse cx="107" cy="36" rx="9" ry="5.5" fill="#f4f4f0" stroke="#999"/><circle cx="116" cy="29" r="4" fill="#f4f4f0" stroke="#999"/><path d="M98 36 l-6 -4" stroke="#f4f4f0" stroke-width="3"/>`),
+zaa:sc(`${wire(44)}${wire(58)}${wire(72)}<rect x="104" y="30" width="10" height="144" fill="#7a5534"/>${[[44,-1],[58,1],[72,-1]].map(([y,s])=>`<rect x="${s<0?88:114}" y="${y-3}" width="16" height="6" rx="2" fill="#f4f4f0" stroke="#999"/>`).join('')}`),
+gh:sc(`${wire(34)}<rect x="104" y="36" width="10" height="138" fill="#7a5534"/><rect x="66" y="42" width="86" height="6" fill="#6b4a2c"/>${[72,109,146].map(x=>`<rect x="${x-4}" y="30" width="8" height="12" rx="2" fill="#f4f4f0" stroke="#999"/>`).join('')}`),
+fr:sc(`${wire(30)}${wire(40)}<rect x="101" y="28" width="12" height="146" fill="#c2c2ba"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<rect x="104" y="${50+i*13}" width="6" height="8" fill="#8f8f88"/>`).join('')}<polygon points="70,28 144,28 107,52" fill="none" stroke="#555" stroke-width="4"/><circle cx="70" cy="28" r="3" fill="#555"/><circle cx="144" cy="28" r="3" fill="#555"/>`),
+ng:sc(`${wire(36)}${wire(44)}<rect x="101" y="26" width="12" height="148" fill="#c2c2ba"/>${[0,1,2,3,4].map(i=>`<rect x="103" y="${112+i*12}" width="8" height="7" fill="#8f8f88"/>`).join('')}<rect x="78" y="40" width="58" height="5" fill="#666"/>`),
+ug:sc(`${wire(36)}${wire(44)}<rect x="102" y="28" width="12" height="146" fill="#7a5534"/><circle cx="108" cy="96" r="6" fill="#f4f4f0"/><circle cx="106" cy="95" r="1.4" fill="#222"/><circle cx="110.5" cy="95" r="1.4" fill="#222"/><path d="M101 104 l14 10 M115 104 l-14 10" stroke="#f4f4f0" stroke-width="3"/>`),
+ru:sc(`${wire(34)}${wire(42)}<rect x="110" y="24" width="10" height="150" fill="#b5b5ad"/><polygon points="72,174 82,174 114,62 108,60" fill="#a9a9a1"/><rect x="86" y="36" width="56" height="5" fill="#666"/>`)
+};
+D.road={n:'Road paint',k:'Where is this road?',c:[
+['Double yellow centre, white edges','USA / Canada','Brazil and Mexico use yellow centre lines too.',['USA / Canada','Most of Europe','Australia','Russia'],road('Y2','w')],
+['White dashed centre, white edges, driving right','Most of Europe','The global default; Russia looks similar.',['Most of Europe','USA / Canada','Norway','South Africa'],road('wd','w')],
+['Yellow dashed centre in Europe','Norway','Finland also uses yellow centre lines.',['Norway','Sweden','Germany','Poland'],road('yd','w')],
+['Solid yellow edges, white centre, driving left','South Africa','Ireland has yellow edges too, usually dashed.',['South Africa','Australia','United Kingdom','Japan'],road('wd','y')],
+['Dashed yellow edges, white centre, driving left','Ireland','South Africa uses solid yellow edges.',['Ireland','United Kingdom','Australia','Japan'],road('wd','yd')],
+['Double yellow lines along the kerb','UK / Ireland','They mean no parking.',['UK / Ireland','USA / Canada','Australia','Japan'],road('wd','n','yy')],
+['Solid orange-yellow centre, driving left','Japan','Orange-yellow centre means no overtaking.',['Japan','United Kingdom','Australia','South Africa'],road('O','w')],
+['Yellow lines over white lines, in Europe','Roadworks','Temporary markings, e.g. Germany and Switzerland. Don’t mistake for Norway.',['Roadworks','Norway','Bus lane','School zone'],road('wd','w','wk')]]};
+D.pole={n:'Poles',k:'Where are these poles?',c:[
+['Wooden pole, crossarm, grey cylinder transformers','USA / Canada','The "can" transformers are the giveaway.',['USA / Canada','UK / Ireland','Japan','Hungary'],P.usa],
+['Concrete pole, yellow-black base, step pegs, many wires','Japan','South Korea has similar stripes, but Hangul signs.',['Japan','Thailand / Philippines','USA / Canada','Russia / former USSR'],P.jp],
+['Concrete pole with a column of holes','Hungary','Romania and Poland have holey poles too. Romania’s often have a painted base; Poland’s holes don’t reach the top or bottom.',['Hungary','Japan','Australia','Netherlands'],P.hu],
+['Steel beams with concrete between them','Australia','"Stobie poles", mostly South Australia (Adelaide).',['Australia','USA / Canada','UK / Ireland','Russia / former USSR'],P.au],
+['No overhead wires at all','Netherlands','Power runs underground almost everywhere.',['Netherlands','Thailand / Philippines','USA / Canada','Japan'],P.nl],
+['Wooden pole with wires fanning out to houses','UK / Ireland','The classic telephone pole feeding each house.',['UK / Ireland','Japan','Hungary','Australia'],P.uk],
+['Huge tangles of black cable','Thailand / Philippines','Cable spaghetti is a Southeast Asia signal.',['Thailand / Philippines','Netherlands','USA / Canada','Hungary'],P.th],
+['Concrete pole propped by a leaning second pole','Russia / former USSR','Common across Russia, Ukraine and Kazakhstan.',['Russia / former USSR','Japan','Australia','Netherlands'],P.ru],
+['Ladder-like recesses, V-shaped top with arms, three wires','France','The "waffle pole". Spain has similar poles; Senegal uses French-style poles too.',['France','Hungary','Japan','Australia'],P.fr],
+['Africa: wooden pole topped by a white insulator that looks like a perched bird','South Africa','The "bird pole".',['South Africa','Ghana','Senegal','Kenya'],P.zab],
+['Africa: wooden pole, three insulators sticking out sideways near the top','South Africa','Mostly the northeast: Limpopo, Gauteng, North West, Mpumalanga.',['South Africa','Senegal','Uganda','Nigeria'],P.zaa],
+['Africa: French-style waffle pole with the V-shaped top','Senegal','Former French colony; poles, signs and bollards look French.',['Senegal','Ghana','Kenya','South Africa'],P.fr],
+['Africa: wooden pole, three insulators evenly spaced on top of a crossbar','Ghana','Ghana’s standard wooden pole.',['Ghana','Senegal','Nigeria','Uganda'],P.gh],
+['Africa: concrete pole with ladder-like indents near the bottom','Nigeria','Most Nigerian poles are concrete; the base looks like Brazil’s.',['Nigeria','Ghana','South Africa','Uganda'],P.ng],
+['Africa: skull and crossbones painted on the pole','Uganda','A danger marking you’ll see on some Ugandan poles.',['Uganda','Ghana','Senegal','South Africa'],P.ug]]};
+function plate(o){
+ const w=300,h=66,eu=o.eu?`<rect x="3" y="3" width="28" height="60" rx="3" fill="#1f3fa8"/>${o.ns?'':[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>`<circle cx="${17+7*Math.cos(i*Math.PI/6)}" cy="${22+7*Math.sin(i*Math.PI/6)}" r="1.2" fill="${Y}"/>`).join('')}<text x="17" y="54" fill="#fff" font-size="${o.eu.length>2?9:12}" font-weight="800" text-anchor="middle">${o.eu}</text>`:'';
+ const rt=o.rt?`<rect x="${w-31}" y="3" width="28" height="60" rx="3" fill="${o.rt}"/>`:'';
+ const ru=o.ru?`<line x1="${w-66}" y1="6" x2="${w-66}" y2="60" stroke="#111" stroke-width="2"/><text x="${w-35}" y="38" font-size="24" font-weight="800" text-anchor="middle" fill="#111">77</text><text x="${w-35}" y="56" font-size="10" font-weight="800" text-anchor="middle" fill="#111">RUS</text>`:'';
+ const top=o.top?`<rect x="3" y="3" width="${w-6}" height="16" rx="3" fill="#1f3fa8"/><text x="${w/2}" y="15" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">${o.top}</text>`:'';
+ const cx=o.ru?(w-66)/2+12:w/2+(o.eu?14:0)-(o.rt?14:0);
+ return `<svg class="vis" viewBox="0 0 ${w} ${h+20}" role="img" aria-label="Licence plate"><rect width="${w}" height="${h+20}" fill="#3b3f45"/><g transform="translate(0,10)"><rect x="1" y="1" width="${w-2}" height="${h-2}" rx="6" fill="${o.bg||'#fff'}" stroke="${o.bd||'#111'}" stroke-width="${o.bd?5:2}"/>${eu}${rt}${ru}${top}<text x="${cx}" y="${o.top?54:46}" fill="${o.fg||'#111'}" font-size="${o.fs||30}" font-weight="800" text-anchor="middle" font-family="Overpass,Arial,sans-serif" letter-spacing="1">${o.t}</text></g></svg>`;
+};
+D.plate={n:'Plates',k:'Which country is this plate from?',c:[
+['EU strip with D','Germany','Two round inspection stickers between the letters.','',plate({eu:'D',t:'B AB 1234'})],
+['Blue bands on both ends','France','The right band shows a region number and logo.','',plate({eu:'F',rt:'#1f3fa8',t:'AB-123-CD'})],
+['Blue bands on both ends, I on the strip','Italy','The right band holds the year and province.','',plate({eu:'I',rt:'#1f3fa8',t:'AB 123CD'})],
+['Yellow band on the right, P on the strip','Portugal','The yellow band shows the registration year and month.','',plate({eu:'P',rt:Y,t:'AA-00-AA'})],
+['Red characters on white','Belgium','Belgium is the only red-text plate in Europe.','',plate({eu:'B',fg:'#c0182a',t:'1-ABC-123'})],
+['Yellow plate, NL on the strip','Netherlands','Yellow both front and back.','',plate({eu:'NL',bg:Y,t:'AB-123-C'})],
+['Yellow plate, L on the strip','Luxembourg','Short plates, yellow like the Dutch.','',plate({eu:'L',bg:Y,t:'AB 1234'})],
+['White plate with a red border','Denmark','The red frame is uniquely Danish.','',plate({eu:'DK',bd:'#c0182a',t:'AB 12 345'})],
+['IRL strip, county letters in the middle','Ireland','Year, county code, number: 231-D-12345.','',plate({eu:'IRL',t:'231-D-12345',fs:26})],
+['Long yellow rear plate, no strip','United Kingdom','The front plate is white.','',plate({bg:Y,t:'AB12 CDE'})],
+['Region number in a box on the right','Russia','Region code plus RUS and a small flag.','',plate({ru:1,t:'А 123 ВС'})],
+['Blue band across the top','Brazil','Mercosur plates: Argentina and Uruguay use the same design with their own name.','',plate({top:'BRASIL',t:'ABC1D23'})],
+['Yellow plate with IL strip','Israel','Yellow plates, front and back.','',plate({eu:'IL',ns:1,bg:Y,t:'12-345-67'})],
+['Black plate, white characters','Indonesia','Newer Indonesian plates are white, but black is still everywhere.','',plate({bg:'#111',fg:'#fff',bd:'#111',t:'B 1234 XYZ'})],
+['Yellow rear plate starting with K','Kenya','Front is white. Ugandan plates look similar but start with U.','',plate({bg:Y,t:'KCA 123A'})],
+['Small yellow plate with Japanese text','Japan','Yellow is for kei cars (small 660cc cars); regular cars are white.','',plate({bg:Y,t:'品川 580 あ 12-34',fs:24})]]};
+D.africa={n:'Africa',k:'Which African country?',c:[
+['Left driving, flat sandy scrub, Setswana words like "Dumela"','Botswana','Kalahari flatness plus left driving.',['Botswana','Senegal','Ghana','Rwanda']],
+['Left driving, high treeless mountains, Sesotho words like "Lumela"','Lesotho','A mountain kingdom inside South Africa.',['Lesotho','Kenya','Tunisia','Senegal']],
+['Left driving, small hilly kingdom, siSwati words','Eswatini','Between South Africa and Mozambique.',['Eswatini','Ghana','Rwanda','Nigeria']],
+['Afrikaans on signs: "Stadig" (slow), "straat"','South Africa','Afrikaans also appears in Namibia.',['South Africa','Kenya','Botswana','Nigeria']],
+['Swahili on signs, e.g. "barabara" (road)','Kenya','Swahili is also used in Tanzania and Uganda.',['Kenya','Ghana','Senegal','Botswana']],
+['Plates beginning with U, like "UAB 123C"','Uganda','Kenyan plates are similar but start with K.',['Uganda','Kenya','South Africa','Ghana']],
+['Right driving, red soil, very clean roads, steep terraced hills','Rwanda','"Land of a thousand hills"; drives right, unlike its eastern neighbours.',['Rwanda','Kenya','Lesotho','Botswana']],
+['Kinyarwanda words like "murakoze"','Rwanda','French and English also appear.',['Rwanda','Senegal','Tunisia','Ghana']],
+['Right driving, baobab trees, French signs, sandy roadsides','Senegal','Wolof is widely spoken too.',['Senegal','Kenya','Botswana','Lesotho']],
+['Right driving, English signs, West Africa, red laterite roads','Ghana','Nigeria is the other English, right-driving West African option.',['Ghana','Kenya','Uganda','Botswana']],
+['Arabic and French signs, olive groves, white buildings','Tunisia','Mediterranean North Africa.',['Tunisia','Senegal','Rwanda','Ghana']],
+['Malagasy words like "lalana" (road), French, right driving','Madagascar','Long Malagasy words with lots of vowels.',['Madagascar','Senegal','Tunisia','Rwanda']],
+['Left driving, sunny, yellow solid edge lines','South Africa','Ireland is the other left-driving yellow-edge country.',['South Africa','Ghana','Senegal','Rwanda']],
+['Red-soil roadsides, matatu minibuses, left driving','Kenya','Matatus are Kenya’s decorated shared minibuses.',['Kenya','Senegal','Tunisia','Rwanda']]]};
+const S2=(sky,gr,gy,b)=>`<svg class="vis" viewBox="0 0 320 180" role="img" aria-label="Landscape"><rect width="320" height="180" fill="${sky}"/><rect y="${gy}" width="320" height="${180-gy}" fill="${gr}"/>${b}</svg>`;
+const rad=a=>a*Math.PI/180;
+const V={
+euc:S2('#cfe2ee','#c9b27a',150,`<path d="M156 60 L130 30 M156 50 L186 22 M154 80 L120 62" stroke="#d9d0bc" stroke-width="4"/>${[[120,28,26,12],[150,20,22,10],[188,18,24,11],[116,58,18,9],[200,40,16,8]].map(([x,y,a,b])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#8a9a6a"/>`).join('')}<path d="M150 170 C152 120 146 90 152 40 L160 40 C158 90 164 120 166 170Z" fill="#ebe5d6"/><path d="M151 120 q4 -8 9 0 M150 85 q5 -6 9 0" stroke="#b9ad96" stroke-width="3" fill="none"/><path d="M60 170 C61 140 58 120 62 95 L66 95 C64 120 68 140 68 170Z" fill="#ebe5d6"/><ellipse cx="64" cy="88" rx="16" ry="8" fill="#8a9a6a"/>`),
+bao:S2('#e6dcc4','#d8c08a',140,`${[[146,70,132,44],[154,70,150,36],[166,70,172,40],[174,70,192,48],[150,48,140,38],[170,48,182,34]].map(([a,b,c,d])=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#8d7c6c" stroke-width="6" stroke-linecap="round"/>`).join('')}${[[132,42],[150,34],[172,38],[192,46],[182,32]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="#7d8f4a"/>`).join('')}<path d="M128 165 C120 120 132 90 142 70 L178 70 C188 90 200 120 192 165Z" fill="#9b8a7a"/>`),
+sag:S2('#bfe0f0','#d9b98a',140,`<polygon points="0,140 60,110 120,130 200,100 320,135 320,140" fill="#b49a80"/><rect x="150" y="50" width="20" height="115" rx="10" fill="#5f8a4a"/><path d="M152 115 H132 V80" stroke="#5f8a4a" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M168 100 H188 V70" stroke="#5f8a4a" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${[60,250].map(x=>`<ellipse cx="${x}" cy="152" rx="14" ry="6" fill="#8c9a5a"/>`).join('')}`),
+jos:S2('#cfe6f2','#dcc49a',140,`<path d="M160 165 L160 100 L135 70 M160 100 L188 75 L200 55 M188 75 L176 52 M135 70 L122 50 M135 70 L146 52" stroke="#6b5a44" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${[[122,50],[146,52],[176,52],[200,55]].map(([x,y])=>[200,228,256,284,312,340].map(a=>`<line x1="${x}" y1="${y}" x2="${(x+13*Math.cos(rad(a))).toFixed(1)}" y2="${(y+13*Math.sin(rad(a))).toFixed(1)}" stroke="#7b8f4a" stroke-width="3"/>`).join('')).join('')}`),
+bir:S2('#d8e6ee','#7f9a5a',140,`<rect width="320" height="70" fill="#5e7f45"/>${[20,55,95,130,170,205,245,280,305].map((x,i)=>`<rect x="${x}" y="20" width="${7+i%3*2}" height="${150-i%2*10}" fill="#f2f0ea"/>${[50,80,110].map(y=>`<rect x="${x}" y="${y+i*3}" width="5" height="3" fill="#222"/>`).join('')}`).join('')}`),
+aca:S2('#f0dca8','#cdb56a',130,`<path d="M160 160 L160 100 L140 72 M160 100 L184 70" stroke="#5a4634" stroke-width="5" fill="none"/><ellipse cx="162" cy="66" rx="62" ry="12" fill="#5f7a3a"/><path d="M40 140 V118" stroke="#5a4634" stroke-width="3"/><ellipse cx="40" cy="116" rx="22" ry="5" fill="#5f7a3a"/><path d="M270 138 V122" stroke="#5a4634" stroke-width="3"/><ellipse cx="270" cy="121" rx="18" ry="4" fill="#5f7a3a"/>`),
+oli:S2('#d4e6ef','#d9c9a0',90,[0,1,2,3].map(r=>[0,1,2,3,4,5,6].map(c=>{const y=100+r*22,s=.6+r*.25,x=20+c*48+(r%2)*24;return `<rect x="${x-1.5*s}" y="${y}" width="${3*s}" height="${10*s}" fill="#6b5a44"/><ellipse cx="${x}" cy="${y}" rx="${14*s}" ry="${10*s}" fill="#8a9a7a"/>`}).join('')).join('')),
+cyp:S2('#cfe2ee','#c9b56a',120,`<path d="M0 120 Q80 95 160 115 T320 105 V180 H0Z" fill="#b8a45a"/><path d="M0 180 L140 120 L180 120 L320 180Z" fill="#9a9488"/>${[[130,120,1],[112,132,1.3],[88,146,1.7],[192,120,1],[212,132,1.3],[236,146,1.7]].map(([x,y,s])=>`<path d="M${x} ${y} q${-11*s} ${-30*s} 0 ${-70*s} q${11*s} ${40*s} 0 ${70*s}Z" fill="#2f4a2a"/>`).join('')}`),
+ric:S2('#d6e8f0','#7fbf4a',70,`${[0,1,2,3,4].map(i=>`<rect y="${76+i*21}" width="320" height="${11+i*2}" fill="#9cc9d6"/>${[...Array(16).keys()].map(j=>`<line x1="${j*21+i*5}" y1="${78+i*21}" x2="${j*21+i*5}" y2="${84+i*23}" stroke="#5aa83a" stroke-width="${2+i*.5}"/>`).join('')}`).join('')}${[40,70,260].map(x=>`<path d="M${x} 72 l2 -40" stroke="#6b5a44" stroke-width="3"/><path d="M${x+2} 32 q-14 4 -18 12 M${x+2} 32 q14 4 18 12 M${x+2} 32 q-8 -8 -16 -6 M${x+2} 32 q8 -8 16 -6" stroke="#3f7a2a" stroke-width="4" fill="none"/>`).join('')}`),
+tea:S2('#d6e8f0','#3f8a2f',60,`<path d="M0 60 Q160 20 320 60 V180 H0Z" fill="#3f8a2f"/>${[0,1,2,3,4,5,6,7].map(i=>`<path d="M-10 ${70+i*15} Q160 ${40+i*15} 330 ${70+i*15}" stroke="#7cc04a" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="18 4"/>`).join('')}`),
+ban:S2('#d6e8f0','#4f8a3a',110,`<path d="M0 180 L140 110 L170 110 L320 180Z" fill="#b5532a"/>${[[110,120,.6],[210,120,.6],[60,160,1],[255,160,1.1]].map(([x,y,s])=>`<path d="M${x} ${y} l0 ${-50*s}" stroke="#6f8a3a" stroke-width="${6*s}"/>${[-100,-60,-20,20,60,100].map(a=>{const cx=(x+Math.sin(rad(a))*26*s).toFixed(1),cy=(y-50*s-Math.cos(rad(a))*18*s).toFixed(1);return `<ellipse cx="${cx}" cy="${cy}" rx="${26*s}" ry="${7*s}" transform="rotate(${a-90} ${cx} ${cy})" fill="#5fae3a"/>`}).join('')}`).join('')}`),
+aga:S2('#cfe6f2','#a0623a',110,[0,1,2].map(r=>[0,1,2,3,4,5,6].map(c=>{const x=20+c*48+r*14,y=124+r*24,s=.6+r*.3;return [-70,-40,-15,15,40,70].map(a=>`<path d="M${x} ${y} l${(Math.sin(rad(a))*24*s).toFixed(1)} ${(-Math.cos(rad(a))*24*s).toFixed(1)}" stroke="#7d9aa0" stroke-width="${5*s}" stroke-linecap="round"/>`).join('')}).join('')).join('')),
+fer:S2('#cfe2ee','#3f6a2f',120,`<rect y="60" width="320" height="70" fill="#2f5a2a"/><path d="M160 170 L158 72" stroke="#3a2a1e" stroke-width="10"/>${[-170,-140,-110,-80,-50,-20,10,40,70,100,130,160].map(a=>`<path d="M158 70 q${(Math.cos(rad(a))*30).toFixed(1)} ${(Math.sin(rad(a))*30-14).toFixed(1)} ${(Math.cos(rad(a))*62).toFixed(1)} ${(Math.sin(rad(a))*28+12).toFixed(1)}" stroke="#5f9a3a" stroke-width="5" fill="none" stroke-dasharray="3 1.5"/>`).join('')}`),
+ste:S2('#cfe6f2','#9fb05a',110,`<path d="M0 110 Q80 70 160 100 T320 90 V180 H0Z" fill="#a9b85f"/><path d="M0 140 Q100 110 200 135 T320 125 V180 H0Z" fill="#b9c06a"/><path d="M190 130 h36 v-12 q-18 -14 -36 0Z" fill="#f4f2ea" stroke="#999"/><rect x="204" y="120" width="7" height="10" fill="#c0392b"/>`),
+out:S2('#a9d4ee','#b5532a',115,`${[[30,140,1],[90,150,1.3],[200,135,.8],[262,156,1.5],[150,125,.6],[300,128,.6]].map(([x,y,s])=>`<ellipse cx="${x}" cy="${y}" rx="${18*s}" ry="${8*s}" fill="#b9a75a"/>`).join('')}<path d="M0 180 L150 115 L170 115 L320 180Z" fill="#9a4a28"/>`),
+pam:S2('#cfe6f2','#8fb05a',105,`<line x1="0" y1="150" x2="320" y2="132" stroke="#6b5a44" stroke-width="1.5"/><line x1="0" y1="140" x2="320" y2="124" stroke="#6b5a44" stroke-width="1.5"/>${[0,1,2,3,4,5,6,7].map(i=>`<line x1="${i*44+4}" y1="${155-i*2.6}" x2="${i*44+4}" y2="${134-i*2.6}" stroke="#6b5a44" stroke-width="3"/>`).join('')}${[[200,108],[230,110],[262,107]].map(([x,y])=>`<rect x="${x}" y="${y}" width="14" height="6" rx="2" fill="#3a2a1e"/>`).join('')}`)
+};
+D.veg={n:'Vegetation',k:'Where does this landscape point?',c:[
+['Tall pale trunks with peeling bark, sparse drooping leaves','Australia','Eucalyptus. Also planted widely in Brazil, Portugal, Spain, South Africa and Kenya, so pair it with other clues.',['Australia','Canada','Japan','Russia'],V.euc],
+['Fat bottle-shaped trunk with short stubby branches','Senegal','Baobabs. Also found across southern and East Africa and in Madagascar.',['Senegal','Tunisia','Lesotho','Rwanda'],V.bao],
+['Tall cactus with upturned arms','United States','Saguaro: Arizona’s Sonoran Desert (and Sonora, Mexico).',['United States','Australia','Brazil','Mongolia'],V.sag],
+['Shaggy branching tree with spiky leaf clusters','United States','Joshua tree: Mojave Desert, mainly California and Nevada.',['United States','Kenya','Spain','Russia'],V.jos],
+['Forest of white trunks with black marks','Russia / Northern Europe','Birch: Russia, the Nordics and the Baltics.',['Russia / Northern Europe','Brazil','Australia','Thailand'],V.bir],
+['Flat-topped umbrella trees on golden grass','East / southern Africa','Acacia savanna: Kenya, Botswana, South Africa.',['East / southern Africa','Mediterranean','Japan','Canada'],V.aca],
+['Rows of round grey-green trees on pale dry soil','Mediterranean','Olive groves: Spain, Italy, Greece, Tunisia.',['Mediterranean','Scandinavia','Southeast Asia','Canada'],V.oli],
+['Tall narrow dark trees lining a road on golden hills','Italy','Italian cypress, classic in Tuscany; also elsewhere around the Mediterranean.',['Italy','Norway','Thailand','Kenya'],V.cyp],
+['Flooded green paddies with palm trees','Southeast Asia','Rice paddies: Thailand, Indonesia, Philippines, Cambodia, also Sri Lanka and Bangladesh.',['Southeast Asia','Europe','Australia','Argentina'],V.ric],
+['Hills striped with neat rows of low bushes','Sri Lanka','Tea estates; also Kenya’s highlands and India.',['Sri Lanka','Norway','Argentina','Tunisia'],V.tea],
+['Banana plants everywhere, red soil, lush hills, left driving','Uganda','Plantain is a staple. Rwanda looks similar but drives on the right.',['Uganda','Botswana','Tunisia','Lesotho'],V.ban],
+['Rows of blue-grey spiky plants','Mexico','Blue agave fields for tequila, mainly Jalisco. Lesotho has wild agave on its mountains too.',['Mexico','France','Japan','Russia'],V.aga],
+['Tree ferns in thick green bush','New Zealand','Tree ferns are everywhere in New Zealand; also southeast Australia.',['New Zealand','United States','Russia','Mongolia'],V.fer],
+['Endless treeless grassy hills and a round white tent','Mongolia','The tent is a ger (yurt).',['Mongolia','Brazil','Thailand','Ireland'],V.ste],
+['Flat red soil with clumps of spiky grass','Australia','The outback: red dirt and spinifex grass.',['Australia','Norway','Japan','Netherlands'],V.out],
+['Dead-flat grassland to the horizon, wire fences, cattle','Argentina / Uruguay','The pampas.',['Argentina / Uruguay','Japan','Norway','Thailand'],V.pam]]};
+function curb(segs,dy){
+ const n=16,per=Math.ceil(n/segs.length);let b='';
+ for(let i=0;i<n;i++){const [a,c]=segs[Math.min(Math.floor(i/per),segs.length-1)];b+=`<rect x="${i*20}" y="82" width="20" height="18" fill="${i%2?c:a}"/>`}
+ return `<svg class="vis" viewBox="0 0 320 150" role="img" aria-label="Painted curb"><rect width="320" height="82" fill="#3b3f45"/>${dy?ln(66,Y,'',3)+ln(73,Y,'',3):''}${b}<rect y="100" width="320" height="50" fill="#c9c6bd"/><path d="M0 125 H320 M60 100 V150 M140 100 V150 M220 100 V150 M300 100 V150" stroke="#b3afa5"/></svg>`;
+}
+const Rd='#c8202e',Wt='#f2f2ee',Bk='#1b1b1b',Bl='#1f5fbf';
+D.curb={n:'Curbs',k:'Where is this curb?',c:[
+['Blue-and-white striped curb','Israel','Blue-white means paid parking, red-white no parking, red-yellow a bus stop.',['Israel','Thailand','Rwanda','Nigeria'],curb([[Bl,Wt]])],
+['Red-white, yellow-white and black-white curbs on one street, driving left','Thailand','Red-white: no stopping. Yellow-white: quick drop-off only. Black-white: just for visibility.',['Thailand','Israel','Rwanda','UAE'],curb([[Rd,Wt],[Y,Wt],[Bk,Wt]])],
+['Black-and-white curb, driving left, Malay signs','Malaysia','Thailand also paints black-and-white curbs; check the language.',['Malaysia','Rwanda','UAE','Nigeria'],curb([[Bk,Wt]])],
+['Black-and-white curbs in a very tidy hilly city, driving right, East Africa','Rwanda','Kigali paints its curbs in black-and-white stripes.',['Rwanda','Kenya','Uganda','Botswana'],curb([[Bk,Wt]])],
+['Black-and-yellow curb, Arabic signs, desert city','UAE','Black-white curbs appear in the UAE too; Oman also uses black-and-yellow.',['UAE','Israel','Thailand','Rwanda'],curb([[Bk,Y]])],
+['Yellow-and-black curb, English signs, West Africa, driving right','Nigeria','Yellow-and-black patterns on curbs and signs near Nigeria’s big cities.',['Nigeria','Kenya','Botswana','Israel'],curb([[Y,Bk]])],
+['Black-and-white curb with a double yellow line beside it, driving left','Singapore','Very clean, dense city streets.',['Singapore','Rwanda','UAE','Israel'],curb([[Bk,Wt]],1)]]};
+function post(x,o,parts){
+ const w=o.w||22,t=o.top||36,b=132,h=w/2,c=o.body||Wt;
+ const sh={flat:`M${x-h} ${b}V${t}H${x+h}V${b}Z`,round:`M${x-h} ${b}V${t+h}A${h} ${h} 0 0 1 ${x+h} ${t+h}V${b}Z`,slant:`M${x-h} ${b}V${t+8}L${x+h} ${t}V${b}Z`,point:`M${x-h} ${b}V${t+10}L${x} ${t}L${x+h} ${t+10}V${b}Z`}[o.shape||'flat'];
+ const id='cl'+(++CLIP);
+ return `<clipPath id="${id}"><path d="${sh}"/></clipPath><path d="${sh}" fill="${c}" stroke="#0003"/><g clip-path="url(#${id})">${parts.map(p=>p[0]==='c'?`<circle cx="${x+(p[4]||0)}" cy="${p[1]}" r="${p[2]}" fill="${p[3]}" stroke="#0004"/>`:`<rect x="${x-w*p[3]/2+(p[4]||0)}" y="${p[0]}" width="${w*p[3]}" height="${p[1]}" fill="${p[2]}"${p[3]<1?' stroke="#0004"':''}/>`).join('')}</g>`;
+}
+function bol(o,f,bk){
+ const two=!!bk,tx=(x,s)=>`<text x="${x}" y="160" font-size="12" fill="#444" text-anchor="middle" font-family="Overpass,sans-serif">${s}</text>`;
+ return `<svg class="vis" viewBox="50 18 220 152" role="img" aria-label="Bollard"><rect width="320" height="170" fill="#d6e6ee"/><rect y="128" width="320" height="42" fill="#9bb47a"/>${two?post(110,o,f)+post(210,o,bk)+tx(110,'front')+tx(210,'back'):post(160,o,f)+tx(160,'front')}</svg>`;
+}
+const Or='#f08a1a',Gy='#a9afb6';
+D.bol={n:'Bollards',k:'Where is this roadside post?',c:[
+['White post, black band with a rectangular reflector; two round dots on the back','Germany','Germany puts these on almost every rural road. Luxembourg, Sweden and Finland use similar black-and-white designs.',['Germany','Poland','Australia','Japan'],bol({shape:'slant'},[[52,22,Bk,1],[55,15,Wt,.35]],[[52,22,Bk,1],['c',63,2.6,Wt,-4],['c',63,2.6,Wt,4]])],
+['Two orange reflectors on the front, one white square on the back','Czechia','Slovakia uses the same design.',['Czechia','Italy','Belgium','Turkey'],bol({shape:'slant'},[[48,34,Bk,1],[51,11,Or,.4],[66,11,Or,.4]],[[48,34,Bk,1],[58,11,Wt,.4]])],
+['White post with a red stripe all the way around','Poland','The red band shows from every side.',['Poland','Hungary','Spain','Japan'],bol({},[[50,12,Rd,1]],[[50,12,Rd,1]])],
+['Black-and-white wedge, red reflector front, white back','Hungary','Blue reflectors also turn up.',['Hungary','Australia','Belgium','Iceland'],bol({shape:'slant'},[[44,26,Bk,1],[49,15,Rd,.4]],[[44,26,Bk,1],[49,15,Wt,.4]])],
+['Black cap, red reflector front, grey reflector back','Austria','Slovenia and Croatia look similar but with white back reflectors.',['Austria','Czechia','Spain','Turkey'],bol({shape:'round'},[[30,30,Bk,1],[44,11,Rd,.45]],[[30,30,Bk,1],[44,11,Gy,.45]])],
+['Triangular white post with a black top, red reflector front, white back','Italy','Malta copies Italian signs too.',['Italy','Poland','Japan','Australia'],bol({shape:'point'},[[30,26,Bk,1],[42,10,Rd,.45]],[[30,26,Bk,1],[42,10,Wt,.45]])],
+['White post, yellow rectangular reflector on the front, white on the back','Belgium','Belgium also has dark-brown bollards with two red stripes.',['Belgium','Netherlands','Germany','Iceland'],bol({},[[48,16,Y,.45]],[[48,16,Wt,.45]])],
+['Black band with a yellow or orange rectangle','Spain','Andorra and the Canary Islands use similar wedges.',['Spain','Germany','Poland','Australia'],bol({shape:'slant'},[[48,24,Bk,1],[51,17,Y,.4]])],
+['Flat white post with a red rectangle; nothing on the back','Turkey','Looks like a painted stick from behind.',['Turkey','Italy','New Zealand','Japan'],bol({},[[46,14,Rd,.5]],[])],
+['Flat white post, red reflector front, grey back','Australia','Australia’s red reflector stops partway; New Zealand’s wraps around.',['Australia','Turkey','Poland','Japan'],bol({},[[44,12,Rd,.5]],[[44,12,Gy,.5]])],
+['Rounder white post, red strip wrapping around the back and part of the front','New Zealand','The wrap-around red strip is unique to New Zealand.',['New Zealand','Australia','Turkey','Austria'],bol({shape:'round'},[[48,12,Rd,.55,4]],[[48,12,Rd,1]])],
+['White post with round reflectors set in a black panel at the top','Japan','Simple white posts with circular reflectors; sometimes with the city name in kanji.',['Japan','Germany','Hungary','Poland'],bol({shape:'round'},[[42,26,Bk,.75],['c',49,3.6,Wt],['c',61,3.6,Wt]])],
+['Yellow post with white reflectors','Iceland','A tall thin version follows the same pattern.',['Iceland','Belgium','Czechia','Spain'],bol({body:Y},[[46,14,Wt,.45]])],
+['Chunky green post','Ireland','Bollards are rare in Ireland, but this one is distinctive.',['Ireland','Iceland','Germany','Turkey'],bol({w:30,body:'#3f8a4a'},[])],
+['Rounded cylinder, black-and-white','Switzerland','Liechtenstein uses a similar rounded post.',['Switzerland','Poland','Australia','Iceland'],bol({shape:'round'},[[52,20,Bk,1],[56,12,Wt,.25]])],
+['Very large chunky white post, sometimes with a red reflector','France','Some French bollards are entirely white.',['France','Germany','Czechia','Japan'],bol({shape:'round',w:34},[[46,14,Rd,.35]])],
+['Short white cylinder with a black base','Mexico','Sometimes with a yellow reflector.',['Mexico','Ireland','Switzerland','Turkey'],bol({shape:'round',top:84},[[112,22,Bk,1]])]]};
+const chev=(bg,fg,bd)=>`<svg class="vis" viewBox="0 0 320 170" role="img" aria-label="Chevron sign"><rect width="320" height="170" fill="#d6e6ee"/><rect y="132" width="320" height="38" fill="#9bb47a"/><rect x="156" y="80" width="8" height="60" fill="#888"/><rect x="88" y="28" width="144" height="62" rx="4" fill="${bg}" stroke="${bd||'#0003'}" stroke-width="${bd?5:1}"/>${[0,1,2].map(i=>{const x=106+i*38;return `<polygon points="${x},38 ${x+22},59 ${x},80 ${x+11},80 ${x+33},59 ${x+11},38" fill="${fg}"/>`}).join('')}</svg>`;
+const spost=st=>{const stripe=(a,c)=>[...Array(9).keys()].map(i=>`<rect x="155" y="${70+i*7}" width="10" height="7" fill="${i%2?c:a}"/>`).join('');
+ const p=st==='th'?`<rect x="152" y="70" width="16" height="64" fill="${Wt}" stroke="#0003"/><rect x="152" y="108" width="16" height="26" fill="${Bk}"/>`:st==='bw'?stripe(Bk,Wt):stripe(Bk,Y);
+ return `<svg class="vis" viewBox="0 0 320 170" role="img" aria-label="Sign post"><rect width="320" height="170" fill="#d6e6ee"/><rect y="132" width="320" height="38" fill="#9bb47a"/>${p}<circle cx="160" cy="42" r="30" fill="#fff" stroke="${Rd}" stroke-width="7"/><text x="160" y="52" font-size="26" font-weight="800" text-anchor="middle" font-family="Overpass,Arial">60</text></svg>`};
+D.sign={n:'Chevrons & posts',k:'Where is this sign?',c:[
+['Red chevrons on white','Germany','German curve warnings are red on white.',['Germany','Finland','Ukraine / Russia','New Zealand'],chev(Wt,Rd)],
+['Yellow chevrons on black, in Europe','Finland','Brazil uses the same colours, so check the continent.',['Finland','Germany','Sweden','Ukraine / Russia'],chev(Bk,Y)],
+['White chevrons on red','Ukraine / Russia','White-on-red turn arrows across the former USSR.',['Ukraine / Russia','Germany','Finland','New Zealand'],chev(Rd,Wt)],
+['Yellow chevrons on black, in South America','Brazil','Most of South America uses black on yellow instead.',['Brazil','Argentina','Chile','Peru'],chev(Bk,Y)],
+['Black chevrons on yellow, in South America','Most of South America','Brazil flips it to yellow on black.',['Most of South America','Brazil','Finland','Germany'],chev(Y,Bk)],
+['Yellow chevrons on blue','Sweden','A distinctly Swedish colour combination.',['Sweden','Finland','Germany','Ukraine / Russia'],chev('#1f5fbf',Y)],
+['Black chevrons on white with a black outline','New Zealand','',['New Zealand','Germany','Finland','Brazil'],chev(Wt,Bk,Bk)],
+['Chunky square white post with a black-painted base','Thailand','Thai signposts are square and bulky.',['Thailand','Botswana','Malaysia','Japan'],spost('th')],
+['Sign post striped black and yellow, southern Africa','Botswana','',['Botswana','Thailand','Malaysia','Japan'],spost('by')],
+['Sign post striped black and white, Southeast Asia, driving left','Malaysia','',['Malaysia','Botswana','Japan','Australia'],spost('bw')]]};
+D.car={n:'Google car',k:'Which country does this Street View clue point to?',c:[
+['A snorkel (raised air intake) on the Google car','Kenya','Car clues change when Google re-films, so confirm with other clues.',['Kenya','Senegal','Tunisia','Botswana']],
+['Black tape on the Google car','Ghana','A long-standing Ghana clue.',['Ghana','Kenya','South Africa','Senegal']],
+['Old Gen 2 camera (blurry, halo in the sky), southern Africa','South Africa','Its neighbours were filmed with newer cameras.',['South Africa','Botswana','Lesotho','Eswatini']],
+['Blue back of the Google car, southern Africa','South Africa','Shows up on most newer South African coverage.',['South Africa','Botswana','Lesotho','Namibia']],
+['Roof rack on the Google car, French signs, West Africa','Senegal','',['Senegal','Ghana','Nigeria','Kenya']],
+['A white truck with close-set camera bars and an antenna on the front, Arabian desert','Oman','Car clues change with new coverage.',['Oman','Qatar','Jordan','Israel']],
+['A police follow car behind the Google car','Nigeria','Nigerian coverage was filmed with an escort.',['Nigeria','Ghana','Kenya','Rwanda']],
+['White Google car with no antenna, Gen 3 camera, South America','Chile','There are two variants of the Chilean car.',['Chile','Brazil','Argentina','Peru']]]};
+D.phone={n:'Phone codes',k:'Which country uses this phone code?',c:[
+['+254','Kenya'],['+256','Uganda'],['+250','Rwanda'],['+255','Tanzania'],['+233','Ghana'],['+234','Nigeria'],['+221','Senegal'],['+216','Tunisia'],['+27','South Africa'],['+267','Botswana'],['+266','Lesotho'],['+268','Eswatini'],['+261','Madagascar'],['+264','Namibia'],['+212','Morocco'],['+20','Egypt'],['+44','United Kingdom'],['+353','Ireland'],['+33','France'],['+49','Germany'],['+39','Italy'],['+34','Spain'],['+351','Portugal'],['+31','Netherlands'],['+32','Belgium'],['+352','Luxembourg'],['+41','Switzerland'],['+43','Austria'],['+45','Denmark'],['+46','Sweden'],['+47','Norway'],['+358','Finland'],['+354','Iceland'],['+48','Poland'],['+420','Czechia'],['+421','Slovakia'],['+36','Hungary'],['+40','Romania'],['+359','Bulgaria'],['+30','Greece'],['+90','Turkey'],['+7','Russia / Kazakhstan'],['+380','Ukraine'],['+370','Lithuania'],['+371','Latvia'],['+372','Estonia'],['+385','Croatia'],['+386','Slovenia'],['+381','Serbia'],['+355','Albania'],['+389','North Macedonia'],['+382','Montenegro'],['+387','Bosnia and Herzegovina'],['+1','USA / Canada'],['+52','Mexico'],['+55','Brazil'],['+54','Argentina'],['+56','Chile'],['+57','Colombia'],['+51','Peru'],['+593','Ecuador'],['+591','Bolivia'],['+598','Uruguay'],['+502','Guatemala'],['+506','Costa Rica'],['+81','Japan'],['+82','South Korea'],['+886','Taiwan'],['+66','Thailand'],['+855','Cambodia'],['+856','Laos'],['+60','Malaysia'],['+65','Singapore'],['+62','Indonesia'],['+63','Philippines'],['+94','Sri Lanka'],['+880','Bangladesh'],['+91','India'],['+976','Mongolia'],['+996','Kyrgyzstan'],['+972','Israel'],['+962','Jordan'],['+971','UAE'],['+970','Palestine'],['+974','Qatar'],['+968','Oman'],['+961','Lebanon'],['+964','Iraq'],['+965','Kuwait'],['+966','Saudi Arabia'],['+973','Bahrain'],['+61','Australia'],['+64','New Zealand']]};
+D.cur={n:'Currency',k:'Which country prices things like this?',c:[
+['R','South Africa','Rand: prices like R25.'],['KSh','Kenya','Kenyan shilling.'],['USh','Uganda','Ugandan shilling: big numbers like 5,000.'],['FRw / RWF','Rwanda','Rwandan franc.'],['GH₵','Ghana','Cedi.'],['₦','Nigeria','Naira.'],['CFA / FCFA','Senegal','West African CFA franc, shared across French-speaking West Africa.'],['DT / TND','Tunisia','Tunisian dinar.'],['P','Botswana','Pula.'],['M / maloti','Lesotho','Loti; South African rand works there too.'],['E / emalangeni','Eswatini','Lilangeni; rand works there too.'],['Ar','Madagascar','Ariary.'],['N$','Namibia','Namibian dollar.'],['MAD / DH','Morocco','Dirham.'],['E£','Egypt','Egyptian pound.'],['Br','Ethiopia','Birr.'],
+['€','Eurozone','Most of the EU, including Croatia since 2023 and Bulgaria since 2026.'],['£','United Kingdom','Pound sterling.'],['zł','Poland','Złoty.'],['Kč','Czechia','Koruna.'],['Ft','Hungary','Forint.'],['lei','Romania','Leu.'],['лв','Bulgaria','Lev, on older signs; Bulgaria switched to the euro in 2026.'],['₺ / TL','Turkey','Lira.'],['₽ / руб.','Russia','Rouble.'],['₴ / грн','Ukraine','Hryvnia.'],['₸','Kazakhstan','Tenge.'],['₮','Mongolia','Tögrög.'],['сом','Kyrgyzstan','Som.'],['ден','North Macedonia','Denar.'],['дин / din','Serbia','Dinar.'],['Lek','Albania','Lek.'],['KM','Bosnia and Herzegovina','Convertible mark.'],['kr','Nordics','Sweden, Norway, Denmark and Iceland; Finland uses the euro.'],['CHF / Fr.','Switzerland','Swiss franc.'],
+['₹','India','Rupee.'],['৳','Bangladesh','Taka.'],['Rs','Sri Lanka','Rupee; also written Rs in Pakistan and Nepal.'],['฿','Thailand','Baht.'],['៛','Cambodia','Riel; US dollars are common too.'],['₭','Laos','Kip.'],['RM','Malaysia','Ringgit.'],['Rp','Indonesia','Rupiah: prices with lots of zeros.'],['₱','Philippines','Peso.'],['円 / ¥','Japan','Yen.'],['₩','South Korea','Won.'],['NT$','Taiwan','New Taiwan dollar.'],['HK$','Hong Kong','Hong Kong dollar.'],['S$','Singapore','Singapore dollar.'],['₪','Israel','Shekel.'],['JD','Jordan','Dinar.'],['AED / Dhs','UAE','Dirham.'],['QR / QAR','Qatar','Qatari riyal.'],['R.O. / OMR','Oman','Omani rial.'],['L.L. / LBP','Lebanon','Lebanese pound; US dollars are common too.'],['IQD','Iraq','Iraqi dinar.'],['KD / KWD','Kuwait','Kuwaiti dinar.'],['SAR / SR','Saudi Arabia','Saudi riyal.'],['BD / BHD','Bahrain','Bahraini dinar.'],
+['R$','Brazil','Real.'],['S/','Peru','Sol.'],['Bs','Bolivia','Boliviano.'],['$U','Uruguay','Peso uruguayo.'],['Q','Guatemala','Quetzal.'],['₡','Costa Rica','Colón.'],['RD$','Dominican Republic','Peso.']]};
+D.br={n:'Brazil area codes',k:'Which city uses this phone area code (DDD)?',c:[
+['(11)','São Paulo'],['(21)','Rio de Janeiro'],['(31)','Belo Horizonte'],['(41)','Curitiba'],['(48)','Florianópolis'],['(51)','Porto Alegre'],['(61)','Brasília'],['(62)','Goiânia'],['(71)','Salvador'],['(81)','Recife'],['(85)','Fortaleza'],['(91)','Belém'],['(92)','Manaus'],['(27)','Vitória'],['(65)','Cuiabá'],['(67)','Campo Grande'],['(98)','São Luís']]};
+D.ru={n:'Russia plate codes',k:'Which region is this plate code?',c:[
+['77 · 97 · 99 · 177 · 777','Moscow'],['78 · 98 · 178','Saint Petersburg'],['50 · 90 · 150 · 750','Moscow Oblast'],['16 · 116','Tatarstan (Kazan)'],['66 · 96 · 196','Sverdlovsk (Yekaterinburg)'],['54 · 154','Novosibirsk'],['23 · 93 · 123','Krasnodar'],['25 · 125','Primorsky (Vladivostok)'],['39','Kaliningrad'],['14','Yakutia'],['24 · 124','Krasnoyarsk'],['38 · 138','Irkutsk'],['02 · 102','Bashkortostan (Ufa)'],['61 · 161','Rostov'],['63 · 163','Samara'],['74 · 174','Chelyabinsk']]};
+D.me={n:'Middle East',k:'Which Middle East country?',c:[
+['Yellow EU-style plates, Hebrew signs','Israel','Signs are often trilingual: Hebrew, Arabic and English.',['Israel','Jordan','Lebanon','Qatar']],
+['Diamond-shaped signs showing the road number, Hebrew text','Israel','Lush green hills in the north, dry desert in the south.',['Israel','Oman','Jordan','UAE']],
+['White plates with green text, Arabic signs, dry rocky hills','Palestine (West Bank)','Yellow Israeli plates are actually more common on these roads.',['Palestine (West Bank)','Qatar','UAE','Oman']],
+['Blue street signs in Arabic, a van following the Google car in the city','Palestine (West Bank)','The van shows up in Ramallah.',['Palestine (West Bank)','Jordan','Israel','Lebanon']],
+['Desert and mountains, yellow shoulder lines, white plates, Google car with a black back','Jordan','Some settlement signs have English translations; some poles are black-and-white striped.',['Jordan','Israel','Qatar','Oman']],
+['Short stubby front plate, EU-shaped rear plate, red taxi plates','Lebanon','Much of Lebanon’s coverage is Trekker footage on sidewalks and in parks.',['Lebanon','Israel','Oman','Qatar']],
+['Sand drifting onto the road, black-and-yellow curbs, signs in Arabic and English','UAE','Yellow shoulders with white centre lines; mountains only in the east.',['UAE','Jordan','Lebanon','Israel']],
+['Route signs shaped like the country, flat dry desert','Qatar','Rural roads may use raised white reflector dots as the centre line.',['Qatar','Oman','Jordan','Israel']],
+['T-shaped poles with a smaller cross near the bottom','Qatar','The most common pole there.',['Qatar','UAE','Israel','Lebanon']],
+['Yellow private plates, Arabic script, Gulf landscape','Oman','Red plates are commercial. Israel is the other yellow-plate country nearby; read the script.',['Oman','UAE','Qatar','Jordan']],
+['Signs on black-and-white striped poles, rugged mountains, all-red guardrail reflectors','Oman','Many roads are unpaved; bollards are rare.',['Oman','Israel','Lebanon','Qatar']],
+['Stop signs reading DUR, divided highways everywhere','Turkey','Turkish letters ğ, ş, ı and ç give it away too.',['Turkey','Israel','Jordan','UAE']],
+['Arabic and Kurdish signs, Trekker footage','Iraq','Kurdish adds letters like ۆ, ێ and ڵ to Arabic script.',['Iraq','Jordan','Qatar','Israel']]]};
+
+// ---------- New decks ----------
+D.roadnum={n:'Road numbers & lights',k:'Which country does this point to?',c:[
+['National roads N1–N20, provincial R21–R99, regional R300–R799','South Africa','The regional R-numbers follow a pattern by province, so an R3xx–R7xx number narrows the province.',['South Africa','Australia','Kenya','New Zealand']],
+['Traffic lights on yellow poles','South Africa','At least in the major cities; the paint is often worn.',['South Africa','Japan','Australia','Botswana']],
+['Route signs shaped like the country','Qatar','Unique in the region.',['Qatar','UAE','Oman','Jordan']],
+['Diamond-shaped signs showing the road number','Israel','Route markers are also colour-coded: blue freeways, red expressways, green regional roads.',['Israel','Jordan','Turkey','UAE']],
+['Green road sign with a blue shield for the route number','Australia','New Zealand uses a red shield; the USA uses its own black-and-white or red-and-blue shields.',['Australia','New Zealand','USA','South Africa']],
+['Green road sign with a red shield for the route number','New Zealand','Australia’s shields are blue.',['New Zealand','Australia','USA','Ireland']],
+['Yellow route numbers for main roads, blue for motorways','Germany','Yellow = Bundesstraße, blue = Autobahn.',['Germany','France','Poland','Netherlands']],
+['Vertical traffic lights in a snowy area, driving left','Japan','Japan normally mounts lights horizontally; vertical ones appear in snowy regions like Hokkaido and Tohoku.',['Japan','South Korea','Taiwan','Thailand']]],
+ cat:'Country ID',why:'Road numbering systems and signal hardware are national standards, so one sign can settle a round.',rel:'reliable'};
+
+D.jp={n:'Japan regions',k:'Which part of Japan?',c:[
+['Red-and-white arrows hanging above the road edge','Hokkaido','They mark the road edge when snow hides it.',['Hokkaido','Kanto (Tokyo area)','Kyushu','Okinawa']],
+['Wide straight roads through long, flat farmland','Hokkaido','Hokkaido looks far more open than the rest of Japan.',['Hokkaido','Kansai (Osaka area)','Kanto (Tokyo area)','Okinawa']],
+['Vertical traffic lights','Hokkaido / Tohoku','Used in snowy regions; most of Japan has horizontal lights.',['Hokkaido / Tohoku','Kanto (Tokyo area)','Kyushu','Okinawa']],
+['Large cabbage-like roadside plants','Hokkaido','Also sometimes in northern Honshu.',['Hokkaido','Okinawa','Kansai (Osaka area)','Kyushu']],
+['Subtropical palms, flat-roofed concrete houses, lion-dog statues on roofs and gates','Okinawa','Shisa statues and concrete houses built for typhoons.',['Okinawa','Hokkaido','Kanto (Tokyo area)','Tohoku']],
+['Small plates on utility poles naming the area in kanji','Read the plate','Pole plates differ by region and often name the prefecture or city.',['Read the plate','Ignore it','Only in Tokyo','Only in Hokkaido']]],
+ cat:'Regional ID',why:'Japan is huge on Street View; region guessing is how strong players score 4,000+ points there.',rel:'reliable'};
+
+D.au={n:'Australia states',k:'Which state or territory?',c:[
+['Stobie poles (steel beams with concrete between)','South Australia','Mostly around Adelaide.',['South Australia','New South Wales','Queensland','Victoria']],
+['A gap in the outer road lines','South Australia','A known South Australian marking habit.',['South Australia','Western Australia','Victoria','New South Wales']],
+['Black-and-white striped bollards','Western Australia','Standard Australian bollards are white with a red reflector.',['Western Australia','Queensland','Victoria','Tasmania']],
+['Black rectangles with numbers painted on poles','Queensland','Pole ID numbers painted on a black patch.',['Queensland','New South Wales','South Australia','Western Australia']],
+['Yellow licence plates','New South Wales','Black-on-yellow plates are common in NSW.',['New South Wales','Victoria','South Australia','Western Australia']],
+['Traffic lights without a white border','Victoria / South Australia / Northern Territory','WA, NSW, Queensland, Tasmania and the ACT add a white border.',['Victoria / South Australia / Northern Territory','New South Wales / Queensland','Western Australia','Tasmania']]],
+ cat:'Regional ID',why:'Australia is enormous: a correct state can be worth thousands of points.',rel:'reliable'};
+
+D.us={n:'USA & Canada regions',k:'Which state or province?',c:[
+['Yellow licence plates and exposed pipelines','Alaska','',['Alaska','Montana','Maine','Texas']],
+['Grainy, coarse road surface','Texas','Texan chip-seal pavement looks noticeably rough.',['Texas','Ohio','Oregon','New York']],
+['Orange-topped stickers on utility poles','Wisconsin','Wisconsin also has unique white bollards with black reflectors.',['Wisconsin','Michigan','Minnesota','Iowa']],
+['White or brown post with a white rectangle on the front, two small squares on the back','Washington','Washington state’s bollard.',['Washington','Oregon','California','Idaho']],
+['Saguaro cactus beside the road','Arizona','The Sonoran Desert (also Sonora, Mexico).',['Arizona','Texas','Florida','Utah']],
+['Joshua trees in the desert','California / Nevada','The Mojave Desert.',['California / Nevada','Arizona','Texas','New Mexico']],
+['No front plate on cars, humid southern landscape','Southeastern USA','Many southeastern states only require a rear plate.',['Southeastern USA','Northeastern USA','California','Ohio']],
+['Bollards with two black bands and a white band between','Alberta (Canada)','Some have a yellow band instead of white; the Northwest Territories use thicker bands.',['Alberta (Canada)','Ontario (Canada)','Wisconsin','Washington']],
+['French-only road signs in North America','Quebec (Canada)','Arrêt on stop signs.',['Quebec (Canada)','Ontario (Canada)','Louisiana','Maine']]],
+ cat:'Regional ID',why:'The USA has the most Street View coverage of any country; state clues turn 2,000-point guesses into 4,500.',rel:'reliable'};
+
+D.za={n:'South Africa regions',k:'Which part of South Africa?',c:[
+['Wooden pole with three insulators sticking out sideways','Northeast (Limpopo, Gauteng, North West, Mpumalanga)','Very rare elsewhere in the country.',['Northeast (Limpopo, Gauteng, North West, Mpumalanga)','Western Cape','KwaZulu-Natal','Eastern Cape']],
+['Bilingual English and Afrikaans signs, mountains and vineyards','Western Cape','Afrikaans is most common in the Western Cape.',['Western Cape','KwaZulu-Natal','Limpopo','Gauteng']],
+['Green rolling hills and sugarcane fields','KwaZulu-Natal','Subtropical east coast.',['KwaZulu-Natal','Northern Cape','Western Cape','Free State']],
+['Semi-desert with red sand and thornbush','Northern Cape','The Kalahari edge.',['Northern Cape','KwaZulu-Natal','Western Cape','Gauteng']],
+['Flat grassland highveld, big city sprawl','Gauteng','Around Johannesburg and Pretoria.',['Gauteng','Western Cape','KwaZulu-Natal','Northern Cape']],
+['Dry open scrub plains between mountains','Karoo (Western/Northern/Eastern Cape interior)','The Karoo is huge and empty.',['Karoo (Western/Northern/Eastern Cape interior)','KwaZulu-Natal','Gauteng','Limpopo']]],
+ cat:'Regional ID',why:'South Africa is large and varied; landscape alone often picks the province.',rel:'reliable'};
+
+D.th={n:'Thailand regions',k:'Which part of Thailand?',c:[
+['Forested mountains and a cooler feel','North (Chiang Mai, Chiang Rai)','Thailand’s highlands.',['North (Chiang Mai, Chiang Rai)','Central plains','South','Northeast (Isan)']],
+['Flat plateau, drier landscape, rice fields','Northeast (Isan)','The Khorat Plateau.',['Northeast (Isan)','South','North (Chiang Mai, Chiang Rai)','Central plains']],
+['Dead-flat rice plains around big rivers','Central plains','The Chao Phraya basin around Bangkok.',['Central plains','North (Chiang Mai, Chiang Rai)','South','Northeast (Isan)']],
+['Limestone karst cliffs, palm plantations, sea nearby','South','The peninsula between the Andaman Sea and the Gulf of Thailand.',['South','Northeast (Isan)','Central plains','North (Chiang Mai, Chiang Rai)']]],
+ cat:'Regional ID',why:'Thailand’s four regions look very different once you know the landforms.',rel:'regional'};
+
+D.ar={n:'Argentina regions',k:'Which part of Argentina?',c:[
+['Dead-flat grassland to the horizon, cattle and wire fences','Pampas (Buenos Aires province)','The classic Argentine landscape.',['Pampas (Buenos Aires province)','Patagonia','Northwest (Salta, Jujuy)','Northeast (Misiones)']],
+['Windswept steppe, almost no trees, huge skies','Patagonia','Southern Argentina.',['Patagonia','Northeast (Misiones)','Pampas (Buenos Aires province)','Northwest (Salta, Jujuy)']],
+['Red and ochre dry mountains, cacti','Northwest (Salta, Jujuy)','The Andean northwest.',['Northwest (Salta, Jujuy)','Pampas (Buenos Aires province)','Patagonia','Northeast (Misiones)']],
+['Bright red soil, lush subtropical forest','Northeast (Misiones)','Near Brazil and Paraguay.',['Northeast (Misiones)','Patagonia','Northwest (Salta, Jujuy)','Pampas (Buenos Aires province)']],
+['Round concrete poles carrying three wires in an alternating pattern','Argentina (nationwide)','Very common across Argentina, so it confirms the country more than the region.',['Argentina (nationwide)','Patagonia only','Chile','Uruguay']]],
+ cat:'Regional ID',why:'Argentina stretches 3,700 km north to south; landscape splits it cleanly.',rel:'regional'};
+
+D.brr={n:'Brazil regions',k:'Which part of Brazil?',c:[
+['Araucaria (candelabra) pine trees, cooler, European-style towns','South','Paraná, Santa Catarina, Rio Grande do Sul.',['South','Northeast','North (Amazon)','Southeast']],
+['Dry thorny scrub inland, coconut palms on the coast','Northeast','The caatinga interior and tropical coast.',['Northeast','South','Southeast','North (Amazon)']],
+['Dense rainforest, wide brown rivers','North (Amazon)','Manaus, Belém and the Amazon basin.',['North (Amazon)','South','Northeast','Center-West']],
+['Big savanna farmland, flat soybean fields, red soil','Center-West','The cerrado: Goiás, Mato Grosso, around Brasília.',['Center-West','South','Northeast','North (Amazon)']],
+['Huge dense cities on hills, favelas','Southeast','São Paulo, Rio de Janeiro, Minas Gerais.',['Southeast','North (Amazon)','Center-West','South']]],
+ cat:'Regional ID',why:'Brazil is the size of the USA; landscape plus area codes gets you to the state.',rel:'regional'};
+
+D.ruR={n:'Russia regions',k:'Which part of Russia?',c:[
+['Birch and mixed forest, flat, Moscow-style apartment blocks','European Russia','West of the Urals, where most people live.',['European Russia','Far East','Caucasus','Siberia']],
+['Endless conifer taiga with larch and pine','Siberia','East of the Urals.',['Siberia','European Russia','Caucasus','Kaliningrad']],
+['Many right-hand-drive Japanese cars, hilly coast','Far East','Vladivostok and Khabarovsk import used cars from Japan.',['Far East','European Russia','Siberia','Caucasus']],
+['High mountains, mosques, Cyrillic signs','Caucasus (Dagestan, Chechnya)','Russia’s mountainous south.',['Caucasus (Dagestan, Chechnya)','Siberia','Far East','European Russia']],
+['Plate region code 39','Kaliningrad','The exclave between Poland and Lithuania.',['Kaliningrad','Moscow','Saint Petersburg','Far East']]],
+ cat:'Regional ID',why:'Russia spans 11 time zones; a region call saves thousands of points.',rel:'reliable'};
+
+D.idp={n:'Indonesia plate codes',k:'Where is this Indonesian plate from?',c:[
+['B','Jakarta'],['D','Bandung (West Java)'],['F','Bogor (West Java)'],['AB','Yogyakarta'],['H','Semarang (Central Java)'],['L','Surabaya (East Java)'],['N','Malang (East Java)'],['DK','Bali'],['BK','North Sumatra (Medan)'],['BA','West Sumatra (Padang)'],['BG','South Sumatra (Palembang)'],['BL','Aceh'],['BE','Lampung'],['DD','South Sulawesi (Makassar)'],['DB','North Sulawesi (Manado)'],['KT','East Kalimantan'],['KB','West Kalimantan (Pontianak)']],
+ cat:'Regional ID',why:'Indonesian plates start with a regional letter code, readable even through blur on big letters.',rel:'stable',tip:'The letters before the number show where the vehicle is registered; local cars dominate.'};
+
+// ---------- Deck metadata ----------
+const META={
+ drive:['Country ID','Driving side splits the world in two in about two seconds. Look at parked cars, oncoming traffic and which side signs face.','stable'],
+ alpha:['Country ID','Script and special letters are the most reliable clue in the game: one letter can name the country.','stable'],
+ dom:['Country ID','Web addresses on signs and adverts name the country directly.','stable'],
+ street:['Country ID','Street-name words reveal the language even when you can’t read anything else.','stable'],
+ fund:['Country ID','Signs, plates and lines that halve the map before you look for anything specific.','reliable'],
+ road:['Country ID','Road paint is visible in almost every round, even on empty rural roads.','reliable'],
+ pole:['Country ID','Poles appear in most rounds and are built to national standards.','reliable'],
+ plate:['Country ID','Plates are blurred, but colours and shapes still show through.','reliable'],
+ veg:['Country ID','When there’s no text, plants and soil narrow the climate zone and region.','regional'],
+ curb:['Country ID','Painted curbs are strong city clues in a handful of countries.','reliable'],
+ bol:['Country ID','Bollards follow strict national designs and appear on most rural roads in Europe.','reliable'],
+ sign:['Country ID','Chevrons and sign posts are national standards that show up on bends and junctions.','reliable'],
+ car:['Advanced meta','Google car clues are very strong but change when Google re-films a country.','variable'],
+ phone:['Country ID','Phone codes appear on shop signs and trucks.','stable'],
+ cur:['Country ID','Prices on shop signs reveal the currency.','stable'],
+ br:['Regional ID','Brazilian businesses print the two-digit area code (DDD), which names the state.','stable'],
+ ru:['Regional ID','The region code on Russian plates names where the car is registered.','stable'],
+ africa:['World regions','African coverage is patchy, so each country has a few signature clues.','reliable'],
+ me:['World regions','Middle East coverage is small; plates, script and curbs separate the countries.','reliable']};
+for(const k in META){const[c,w,r]=META[k];Object.assign(D[k],{cat:c,why:w,rel:r})}
+D.car.rev='December 2026';
+
+// ---------- Lookalikes (for explanations and photo-round choices) ----------
+const GROUPS=[
+['Hungary','Romania','Bulgaria','Slovakia'],['Estonia','Latvia','Lithuania','Finland'],['Sweden','Norway','Finland','Denmark'],['Slovenia','Slovakia','Croatia','Czechia'],
+['Senegal','Ghana','Nigeria','Kenya'],['Kenya','Uganda','Rwanda','Tanzania'],['Malaysia','Indonesia','Thailand','Philippines'],['Chile','Argentina','Uruguay','Peru'],
+['Australia','New Zealand','South Africa','United Kingdom'],['Germany','Austria','Switzerland','Czechia'],['Spain','Portugal','Italy','France'],['Netherlands','Belgium','Germany','Denmark'],
+['Russia','Ukraine','Kazakhstan','Bulgaria'],['Poland','Czechia','Slovakia','Lithuania'],['USA','Canada','Mexico','Australia'],['Brazil','Argentina','Colombia','Mexico'],
+['Japan','South Korea','Taiwan','Thailand'],['Israel','Jordan','Palestine','Lebanon'],['United Kingdom','Ireland','Netherlands','Belgium'],['Botswana','South Africa','Lesotho','Eswatini'],
+['Greece','Turkey','Bulgaria','Italy'],['Croatia','Serbia','Slovenia','Bulgaria'],['India','Bangladesh','Sri Lanka','Thailand'],['Colombia','Peru','Mexico','Chile'],['UAE','Qatar','Oman','Jordan'],['Tunisia','Jordan','Turkey','Israel']];
+const LOOK={};for(const g of GROUPS)for(const c of g){LOOK[c]=LOOK[c]||new Set();g.forEach(x=>x!==c&&LOOK[c].add(x))}
+
+// ---------- Comparison groups ----------
+const CMP=[
+{id:'hrb',n:'Hungary · Romania · Bulgaria',cs:['Hungary','Romania','Bulgaria'],rows:[
+['Alphabet','Latin','Latin','Cyrillic'],['Giveaway letters','ő ű','ș ț ă î','ъ (very common)'],['Street word','utca','strada / str.','улица (ulitsa)'],['Poles','Concrete with holes','Holes, often a white-painted base','–'],['Bollards','Red reflector front, white back','Very rare; coloured concrete milestones instead','Uncommon'],['Currency','Ft','lei','€ (since 2026; лв on old signs)'],['Domain','.hu','.ro','.bg'],['Phone','+36','+40','+359']],
+note:'Hungary and Romania both have holey poles: check the base for white paint (Romania) and the letters on signs.'},
+{id:'baltic',n:'Estonia · Latvia · Lithuania',cs:['Estonia','Latvia','Lithuania'],rows:[
+['Giveaway letters','õ ä ö ü','ā ē ī ū ļ ņ ķ ģ','ą č ę ė į š ų ū'],['Street word','tänav','iela','gatvė'],['Bollards','Black-and-white; yellow rectangle at major crossings','Black-and-white, yellow or white rectangle front, two dots back','Orange reflector front, white back'],['EU strip','EST','LV','LT'],['Domain','.ee','.lv','.lt'],['Phone','+372','+371','+370']],
+note:'Latvian is full of macrons (ā, ē, ī); Lithuanian has ė and ų; Estonian has õ and long double vowels.'},
+{id:'nordic',n:'Sweden · Norway · Finland',cs:['Sweden','Norway','Finland'],rows:[
+['Letters','å ä ö','æ ø å','ä ö, double vowels, kk'],['Street word','-gatan / -vägen','-gate / -veien','-katu / -tie'],['Centre lines','White','Yellow','Yellow'],['Chevrons','Yellow on blue','–','Yellow on black'],['Bollards','White, black rectangle a third from the top','Black-and-white, uncommon','Black-and-white, diagonal black strip, two dots back'],['Currency','kr','kr','€'],['Domain','.se','.no','.fi']],
+note:'Yellow centre lines rule out Sweden. Finnish words are long with double vowels; Norwegian shows ø.'},
+{id:'sss',n:'Slovenia · Slovakia · Croatia',cs:['Slovenia','Slovakia','Croatia'],rows:[
+['Giveaway letters','š ž č only','ľ ĺ ŕ ô ä','ć đ'],['Street word','cesta / ulica','ulica','ulica'],['Bollards','Black cap, red front, white back','White with black segment, white or orange reflector','White with black rectangle, red front, white back'],['EU strip','SLO','SK','HR'],['Domain','.si','.sk','.hr'],['Phone','+386','+421','+385']],
+note:'All three use the euro. Letters decide it: ć or đ means Croatia; ľ or ô means Slovakia.'},
+{id:'wafrica',n:'Senegal · Ghana · Nigeria',cs:['Senegal','Ghana','Nigeria'],rows:[
+['Language on signs','French','English','English'],['Poles','French-style waffle poles','Wooden, three insulators on a crossbar','Concrete with ladder-like indents near the base'],['Google car','Roof rack','Black tape','Police follow car'],['Other','Baobabs, sandy roadsides','Red laterite roads','Yellow-and-black curbs in big cities'],['Currency','CFA','GH₵','₦'],['Domain','.sn','.gh','.ng'],['Phone','+221','+233','+234']],
+note:'French on signs means Senegal. Between Ghana and Nigeria, check the car and the poles.'},
+{id:'eafrica',n:'Kenya · Uganda · Rwanda',cs:['Kenya','Uganda','Rwanda'],rows:[
+['Driving side','Left','Left','Right'],['Plates','Start with K, yellow rear','Start with U','–'],['Language','Swahili and English','English (Luganda)','Kinyarwanda, French, English'],['Google car','Snorkel','–','–'],['Landscape','Acacia savanna, red soil','Banana plants, lush hills','Steep terraced hills, very tidy'],['Currency','KSh','USh','FRw'],['Domain','.ke','.ug','.rw']],
+note:'Right-hand driving instantly means Rwanda. Kenya and Uganda: read the first plate letter.'},
+{id:'sea',n:'Malaysia · Indonesia · Thailand',cs:['Malaysia','Indonesia','Thailand'],rows:[
+['Script','Latin (Malay)','Latin (Indonesian)','Thai script'],['Stop sign','BERHENTI','STOP','หยุด (Thai)'],['Plates','Black','Black (older) or white, regional letter code','White with Thai script'],['Curbs','Black-and-white','–','Red-white, yellow-white, black-white'],['Sign posts','Black-and-white striped','–','Chunky white with black base'],['Currency','RM','Rp','฿'],['Domain','.my','.id','.th']],
+note:'All three drive on the left. Thai script ends it fast; between Malaysia and Indonesia, look at the stop sign and currency.'},
+{id:'scone',n:'Chile · Argentina · Uruguay',cs:['Chile','Argentina','Uruguay'],rows:[
+['Plates','Not Mercosur','Mercosur blue band: REPUBLICA ARGENTINA','Mercosur blue band: URUGUAY'],['Poles','–','Round concrete, three wires alternating','–'],['Google car','White car, no antenna (Gen 3)','–','–'],['Landscape','Andes always close','Pampas, Patagonia, northwest mountains','Low rolling grassland'],['Currency','$','$','$U'],['Domain','.cl','.ar','.uy'],['Phone','+56','+54','+598']],
+note:'Mountains on the horizon point to Chile. Mercosur plates point to Argentina or Uruguay.'},
+{id:'anz',n:'Australia · New Zealand · South Africa',cs:['Australia','New Zealand','South Africa'],rows:[
+['Warning signs','Yellow diamonds','Yellow diamonds','Red-bordered triangles'],['Road lines','White','White, sometimes yellow centre lines','Yellow edge lines, white centre'],['Bollards','White, red reflector stops partway','Red strip wraps all the way around','–'],['Route shields','Blue','Red','N and R numbers'],['Poles','Stobie poles in South Australia','Metal band wrapped around poles','Bird poles, alternating insulators'],['Domain','.au','.nz','.za']],
+note:'All drive on the left. Triangle warning signs mean South Africa; red route shields mean New Zealand.'},
+{id:'dach',n:'Germany · Austria · Switzerland',cs:['Germany','Austria','Switzerland'],rows:[
+['Bollards','Reflector on a black band in the middle; two dots on back','Black cap, red front, grey back','Rounded black-and-white cylinder'],['One-way sign','Einbahnstraße','Einbahn','–'],['Route numbers','Yellow (Bundesstraße), blue (Autobahn)','–','–'],['EU strip','D','A','None (not EU)'],['Currency','€','€','CHF'],['Domain','.de','.at','.ch']],
+note:'All German-speaking. Bollards are the fastest split; a plate with no EU strip points to Switzerland.'},
+{id:'me',n:'Israel · Jordan · Palestine',cs:['Israel','Jordan','Palestine'],rows:[
+['Script','Hebrew (with Arabic, English)','Arabic','Arabic'],['Plates','Yellow','White','White with green text (yellow Israeli plates common)'],['Curbs','Blue-white, red-white, red-yellow','–','–'],['Street signs','–','–','Blue'],['Domain','.il','.jo','.ps'],['Phone','+972','+962','+970']],
+note:'Hebrew means Israel. Many cars in the West Bank have yellow Israeli plates, so look for Arabic-only signs too.'}];
+
+// ---------- Clue rounds ----------
+const ROUNDS=[
+{a:'South Africa',ch:['South Africa','Botswana','Australia','Kenya'],rg:'Northern Cape',rgs:['Northern Cape','KwaZulu-Natal','Western Cape','Gauteng'],ll:[-27.5,22.5],cl:[
+['Driving on the left','m','Cuts the world roughly in half, but leaves Botswana, Kenya and Australia.'],['Yellow road-edge lines with a white centre line','s','South Africa’s classic marking. Ireland is the only other left-driving country with yellow edges.'],['Road numbered R360','s','R300–R799 are South African regional routes; the number pattern follows the province.'],['Dry grassland with thornbush and red sand','w','Fits Botswana and Namibia too; it supports the region more than the country.'],['A white insulator on top of a wooden pole, like a perched bird','s','The South African "bird pole".']]},
+{a:'Japan',ch:['Japan','South Korea','Taiwan','Thailand'],rg:'Hokkaido',rgs:['Hokkaido','Kanto (Tokyo area)','Kyushu','Okinawa'],ll:[43.06,141.35],cl:[
+['Driving on the left','m','Removes South Korea and Taiwan straight away.'],['Concrete poles with yellow-and-black striped sleeves at the base','s','Japan’s signature pole marking.'],['Red-and-white arrows hanging above the road edge','s','Snow markers: a strong Hokkaido clue.'],['Vertical traffic lights','m','Used in snowy regions of Japan.'],['Wide, straight roads through flat farmland','w','Supports Hokkaido but could be other farm areas.']]},
+{a:'Kenya',ch:['Kenya','Uganda','Tanzania','Rwanda'],rg:'Rift Valley / Central highlands',rgs:['Rift Valley / Central highlands','Coast (Mombasa)','Western (Lake Victoria)','North (desert)'],ll:[-0.7,36.4],cl:[
+['Driving on the left','m','Rules out Rwanda.'],['Snorkel visible on the Google car','s','The famous Kenya car clue (it can change with new coverage).'],['Shop sign with prices in KSh','s','Kenyan shillings.'],['Acacia trees on golden savanna','w','Shared across East Africa.'],['A sign reading "barabara"','m','Swahili: Kenya, Tanzania or Uganda.']]},
+{a:'Rwanda',ch:['Rwanda','Uganda','Kenya','Burundi'],rg:'Kigali',rgs:['Kigali','Northern Province','Southern Province','Eastern Province'],ll:[-1.95,30.06],cl:[
+['Driving on the right','s','Rwanda drives right, unlike Kenya, Uganda and Tanzania.'],['Very steep terraced green hills','m','"Land of a thousand hills".'],['Black-and-white striped curbs in a tidy city','s','Kigali paints its curbs.'],['Street sign starting with "KG"','s','Kigali street numbering.'],['Red soil','w','Common across East Africa.']]},
+{a:'Senegal',ch:['Senegal','Ghana','Nigeria','Kenya'],rg:'Dakar region',rgs:['Dakar region','Casamance (south)','Saint-Louis (north)','Tambacounda (east)'],ll:[14.7,-17.45],cl:[
+['Driving on the right','w','Most of West Africa drives right.'],['French on signs','s','Removes Ghana and Nigeria.'],['Huge baobab trees on sandy ground','m','Iconic in Senegal, but baobabs grow elsewhere in Africa.'],['Roof rack visible on the Google car','s','Senegal’s car clue.'],['Prices in CFA','m','Shared by several French-speaking West African countries.']]},
+{a:'Hungary',ch:['Hungary','Romania','Slovakia','Bulgaria'],rg:'Great Plain (east)',rgs:['Great Plain (east)','Budapest','Lake Balaton area','North (hills)'],ll:[47.2,20.5],cl:[
+['Concrete poles with a column of holes','m','Hungary, Romania and Poland all have them.'],['A word with ő on a sign','s','ő and ű are uniquely Hungarian.'],['Wedge-shaped black-and-white bollard with a red front reflector','s','Hungary’s bollard.'],['Prices in Ft','s','Forint.'],['Flat farmland to the horizon','w','Many places look like this; it hints at the Great Plain.']]},
+{a:'Romania',ch:['Romania','Hungary','Bulgaria','Serbia'],rg:'Transylvania',rgs:['Transylvania','Wallachia (south)','Moldavia (northeast)','Dobruja (coast)'],ll:[46.5,24.5],cl:[
+['Concrete poles with holes and a white-painted base','s','The white base separates Romania from Hungary.'],['Tree trunks painted white','m','Common along Romanian roads.'],['Letters ș and ț on signs','s','Comma-below letters are Romanian.'],['Coloured concrete milestones: red for national roads','m','Bollards are rare in Romania; milestones replace them.'],['Rolling hills with fortified churches','w','Supports Transylvania.']]},
+{a:'Thailand',ch:['Thailand','Malaysia','Cambodia','Laos'],rg:'Central plains',rgs:['Central plains','North (Chiang Mai, Chiang Rai)','Northeast (Isan)','South'],ll:[14.0,100.5],cl:[
+['Driving on the left','m','Removes Cambodia and Laos.'],['Red-and-white painted curb','m','Thai no-stopping curbs; also used in Israel.'],['Chunky square white sign post with a black base','s','Thailand’s sign post.'],['Massive tangles of black cable on concrete poles','w','Common across Southeast Asia.'],['Dead-flat rice fields','m','The central plains around Bangkok.']]},
+{a:'Israel',ch:['Israel','Jordan','Palestine','Lebanon'],rg:'Negev (south)',rgs:['Negev (south)','Tel Aviv / coast','Galilee (north)','Jerusalem'],ll:[30.9,34.8],cl:[
+['Yellow EU-style plates','s','Israel and Oman are the yellow-plate countries in the region.'],['Hebrew on signs','s','Only Israel uses Hebrew as the main script.'],['Blue-and-white striped curb','s','Paid parking in Israel.'],['Dry desert all around','m','The south of Israel is the Negev desert.'],['Right-hand driving','w','The whole region drives right.']]},
+{a:'Brazil',ch:['Brazil','Argentina','Uruguay','Paraguay'],rg:'South',rgs:['South','Northeast','North (Amazon)','Southeast'],ll:[-25.4,-49.3],cl:[
+['Portuguese on signs','s','Brazil is the only Portuguese-speaking country in South America.'],['Mercosur plates with a blue top band reading BRASIL','s','Read the band if it shows.'],['Araucaria pine trees','m','Candelabra-shaped pines of southern Brazil.'],['Phone number starting (41)','s','Curitiba, Paraná.'],['Cool, grey weather','w','Southern Brazil is cooler, but weather varies.']]},
+{a:'Russia',ch:['Russia','Lithuania','Poland','Belarus'],rg:'Kaliningrad',rgs:['Kaliningrad','Moscow','Siberia','Far East'],ll:[54.71,20.5],cl:[
+['Cyrillic with ы and э','s','Russian letters: not Ukrainian or Bulgarian.'],['White chevrons on red','m','Common across the former USSR.'],['Plate region code 39','s','Kaliningrad, the exclave between Poland and Lithuania.'],['Birch trees','w','Common across northern Europe.'],['Old German-style brick buildings','m','Kaliningrad was the German city of Königsberg.']]},
+{a:'Australia',ch:['Australia','New Zealand','South Africa','United Kingdom'],rg:'South Australia',rgs:['South Australia','New South Wales','Queensland','Western Australia'],ll:[-34.93,138.6],cl:[
+['Driving on the left','w','Many options remain.'],['Yellow diamond warning signs','m','Removes South Africa and the UK.'],['White bollard with a red reflector that stops partway','s','Australian; New Zealand’s wraps around.'],['Stobie poles: steel beams with concrete between','s','South Australia, mostly Adelaide.'],['A gap in the outer road lines','m','Another South Australian habit.']]},
+{a:'New Zealand',ch:['New Zealand','Australia','United Kingdom','Ireland'],rg:'North Island',rgs:['North Island','South Island'],ll:[-38.1,176.2],cl:[
+['Driving on the left','w','Many options remain.'],['Tree ferns in thick green bush','m','Everywhere in New Zealand, also in southeast Australia.'],['White bollard with a red strip wrapping around','s','Unique to New Zealand.'],['Black-on-white chevrons with a black outline','m','New Zealand’s chevron style.'],['A white give-way triangle painted on the road','m','Common at New Zealand junctions.']]},
+{a:'Norway',ch:['Norway','Sweden','Finland','Denmark'],rg:'Western fjords',rgs:['Western fjords','Oslo area','Trøndelag (centre)','Northern Norway'],ll:[60.4,6.5],cl:[
+['Yellow centre lines','s','Removes Sweden and Denmark.'],['The letter ø on signs','s','Norwegian or Danish; Finland never uses it.'],['Street name ending in -veien','m','Norwegian.'],['Steep mountains dropping into water','m','Fjord country.'],['Prices in kr','w','Sweden, Denmark and Iceland use kr too.']]},
+{a:'Oman',ch:['Oman','UAE','Qatar','Jordan'],rg:'Muscat / north',rgs:['Muscat / north','Dhofar (Salalah, south)','Interior desert','Musandam'],ll:[23.6,58.4],cl:[
+['Yellow private plates, Arabic script','s','Oman and Israel are the region’s yellow-plate countries; Arabic rules out Israel.'],['Signs on black-and-white striped poles','m','Common in Oman (also Jordan and the UAE).'],['Rugged bare mountains','m','The Hajar mountains.'],['All-red guardrail reflectors','m','Oman’s guardrails.'],['Right-hand driving','w','The whole region drives right.']]},
+{a:'Indonesia',ch:['Indonesia','Malaysia','Philippines','Thailand'],rg:'Bali',rgs:['Bali','Java','Sumatra','Sulawesi'],ll:[-8.65,115.2],cl:[
+['Driving on the left','m','Removes the Philippines.'],['Plates starting with DK','s','Bali’s plate code.'],['Hindu temples and offering shrines everywhere','s','Bali is mostly Hindu, unlike the rest of Indonesia.'],['Prices in Rp','s','Rupiah.'],['Rice terraces','w','Common across Southeast Asia.']]},
+{a:'Argentina',ch:['Argentina','Uruguay','Chile','Brazil'],rg:'Pampas (Buenos Aires province)',rgs:['Pampas (Buenos Aires province)','Patagonia','Northwest (Salta, Jujuy)','Northeast (Misiones)'],ll:[-35.5,-60],cl:[
+['Spanish on signs','m','Removes Brazil.'],['Round concrete poles carrying three wires alternately','s','Very common in Argentina.'],['Mercosur plates reading REPUBLICA ARGENTINA','s','Read the band if it shows.'],['Dead-flat grassland, cattle, wire fences','m','The pampas.'],['Phone number starting +54','s','Argentina’s code.']]},
+{a:'Malaysia',ch:['Malaysia','Indonesia','Thailand','Singapore'],rg:'Peninsular Malaysia',rgs:['Peninsular Malaysia','Sabah (Borneo)','Sarawak (Borneo)'],ll:[3.14,101.7],cl:[
+['Driving on the left','w','All four options drive on the left.'],['Stop signs reading BERHENTI','s','Malay for stop; Indonesia uses STOP.'],['Black plates','m','Malaysia uses black plates; Indonesia’s are black or white.'],['Black-and-white curbs','m','Also in Thailand and Singapore.'],['Prices in RM','s','Ringgit.']]}];
+
+// ---------- Photo round places (lon1,lat1,lon2,lat2 boxes well inside each place) ----------
+const PH={
+'United Kingdom':[['London',-0.3,51.4,0.0,51.6],['Manchester',-2.4,53.4,-2.1,53.55],['Edinburgh',-3.35,55.9,-3.1,56.0],['Yorkshire',-1.9,54.0,-1.3,54.3]],
+'Ireland':[['Dublin',-6.4,53.28,-6.1,53.42],['Cork',-8.6,51.85,-8.35,51.95],['Galway',-9.15,53.25,-8.95,53.32]],
+'France':[['Paris',2.25,48.8,2.42,48.9],['Lyon',4.78,45.7,4.92,45.8],['Toulouse',1.35,43.55,1.5,43.65],['Brittany',-3.5,48.0,-2.5,48.4]],
+'Germany':[['Berlin',13.2,52.4,13.6,52.6],['Munich',11.45,48.08,11.7,48.2],['Cologne',6.85,50.88,7.05,51.0],['Lower Saxony',9.0,51.9,10.0,52.3]],
+'Netherlands':[['Amsterdam',4.8,52.3,5.0,52.4],['Utrecht',5.05,52.05,5.18,52.12],['Overijssel',6.0,52.3,6.6,52.5]],
+'Belgium':[['Brussels',4.3,50.8,4.42,50.88],['Ghent',3.65,51.02,3.78,51.08],['Liège',5.5,50.6,5.65,50.68]],
+'Spain':[['Madrid',-3.8,40.35,-3.6,40.5],['Barcelona',2.1,41.35,2.22,41.45],['Seville',-6.02,37.35,-5.92,37.42]],
+'Portugal':[['Lisbon',-9.2,38.7,-9.1,38.78],['Porto',-8.68,41.13,-8.55,41.18]],
+'Italy':[['Rome',12.4,41.85,12.58,41.95],['Milan',9.1,45.43,9.25,45.52],['Naples',14.2,40.82,14.3,40.88]],
+'Switzerland':[['Zurich',8.48,47.35,8.6,47.42],['Bern',7.38,46.92,7.48,46.97]],
+'Austria':[['Vienna',16.3,48.17,16.43,48.25],['Graz',15.4,47.04,15.48,47.1]],
+'Poland':[['Warsaw',20.9,52.17,21.1,52.28],['Kraków',19.88,50.02,20.02,50.1],['Gdańsk',18.55,54.33,18.68,54.4]],
+'Czechia':[['Prague',14.35,50.03,14.55,50.12],['Brno',16.55,49.17,16.65,49.23]],
+'Slovakia':[['Bratislava',17.05,48.12,17.17,48.18],['Košice',21.2,48.68,21.3,48.74]],
+'Hungary':[['Budapest',18.98,47.45,19.15,47.55],['Debrecen',21.58,47.5,21.68,47.56],['Transdanubia',17.5,46.8,18.5,47.2]],
+'Romania':[['Bucharest',26.0,44.38,26.18,44.5],['Cluj-Napoca',23.55,46.74,23.65,46.8]],
+'Bulgaria':[['Sofia',23.25,42.65,23.4,42.73],['Plovdiv',24.7,42.12,24.8,42.17]],
+'Croatia':[['Zagreb',15.9,45.77,16.05,45.83],['Split',16.4,43.5,16.5,43.53]],
+'Slovenia':[['Ljubljana',14.45,46.03,14.55,46.08]],
+'Serbia':[['Belgrade',20.38,44.77,20.52,44.83]],
+'Greece':[['Athens',23.68,37.93,23.8,38.03],['Thessaloniki',22.9,40.6,22.98,40.66]],
+'Turkey':[['Istanbul',28.9,40.98,29.1,41.08],['Ankara',32.78,39.88,32.9,39.95],['Izmir',27.1,38.38,27.2,38.45]],
+'Sweden':[['Stockholm',17.95,59.3,18.15,59.37],['Gothenburg',11.9,57.68,12.02,57.73]],
+'Norway':[['Oslo',10.68,59.9,10.82,59.95],['Bergen',5.28,60.36,5.38,60.4]],
+'Finland':[['Helsinki',24.85,60.15,25.05,60.22],['Tampere',23.7,61.48,23.82,61.52]],
+'Denmark':[['Copenhagen',12.5,55.65,12.62,55.71],['Aarhus',10.15,56.13,10.23,56.18]],
+'Estonia':[['Tallinn',24.68,59.4,24.82,59.45],['Tartu',26.68,58.36,26.76,58.39]],
+'Latvia':[['Riga',24.05,56.92,24.2,56.98]],
+'Lithuania':[['Vilnius',25.2,54.66,25.32,54.72],['Kaunas',23.85,54.88,23.98,54.92]],
+'Russia':[['Moscow',37.5,55.7,37.7,55.8],['Saint Petersburg',30.25,59.9,30.4,59.97],['Novosibirsk',82.85,54.97,83.0,55.05]],
+'Ukraine':[['Kyiv',30.45,50.4,30.6,50.48],['Lviv',23.98,49.82,24.07,49.86]],
+'USA':[['New York',-74.05,40.65,-73.85,40.8],['Chicago',-87.75,41.8,-87.6,41.95],['Los Angeles',-118.4,33.95,-118.2,34.1],['Austin',-97.9,30.2,-97.6,30.4],['Denver',-105.05,39.65,-104.9,39.8]],
+'Canada':[['Toronto',-79.5,43.62,-79.3,43.72],['Montreal',-73.65,45.47,-73.52,45.55],['Calgary',-114.15,50.98,-113.98,51.1]],
+'Mexico':[['Mexico City',-99.2,19.35,-99.08,19.45],['Guadalajara',-103.4,20.63,-103.3,20.72]],
+'Brazil':[['São Paulo',-46.75,-23.65,-46.55,-23.5],['Rio de Janeiro',-43.3,-22.95,-43.15,-22.85],['Curitiba',-49.32,-25.5,-49.22,-25.4],['Recife',-34.95,-8.12,-34.87,-8.02]],
+'Argentina':[['Buenos Aires',-58.5,-34.65,-58.35,-34.55],['Córdoba',-64.25,-31.45,-64.12,-31.38]],
+'Chile':[['Santiago',-70.7,-33.5,-70.55,-33.4],['Valparaíso',-71.65,-33.06,-71.55,-33.0]],
+'Colombia':[['Bogotá',-74.15,4.6,-74.03,4.72],['Medellín',-75.62,6.2,-75.54,6.28]],
+'Peru':[['Lima',-77.08,-12.12,-76.98,-12.02]],
+'Uruguay':[['Montevideo',-56.25,-34.92,-56.1,-34.85]],
+'Japan':[['Tokyo',139.6,35.6,139.85,35.75],['Osaka',135.45,34.62,135.55,34.72],['Sapporo',141.3,43.02,141.4,43.1]],
+'South Korea':[['Seoul',126.9,37.5,127.08,37.6],['Busan',129.0,35.1,129.12,35.2]],
+'Taiwan':[['Taipei',121.48,25.02,121.58,25.08]],
+'Thailand':[['Bangkok',100.45,13.7,100.6,13.8],['Chiang Mai',98.95,18.76,99.02,18.82]],
+'Malaysia':[['Kuala Lumpur',101.65,3.1,101.75,3.18],['Penang',100.28,5.38,100.35,5.45]],
+'Indonesia':[['Jakarta',106.78,-6.25,106.9,-6.15],['Bali',115.18,-8.72,115.26,-8.62],['Bandung',107.58,-6.95,107.65,-6.88]],
+'Philippines':[['Manila',120.97,14.55,121.06,14.65],['Cebu',123.87,10.28,123.93,10.34]],
+'India':[['Delhi',77.15,28.55,77.28,28.68],['Bengaluru',77.55,12.9,77.65,13.0]],
+'Sri Lanka':[['Colombo',79.84,6.88,79.9,6.95]],
+'Australia':[['Sydney',151.1,-33.95,151.3,-33.8],['Melbourne',144.9,-37.85,145.05,-37.75],['Adelaide',138.55,-34.95,138.65,-34.88],['Perth',115.8,-32.0,115.9,-31.9]],
+'New Zealand':[['Auckland',174.7,-36.92,174.82,-36.84],['Wellington',174.75,-41.32,174.8,-41.27],['Christchurch',172.58,-43.56,172.68,-43.5]],
+'South Africa':[['Cape Town',18.4,-34.0,18.55,-33.9],['Johannesburg',27.95,-26.25,28.1,-26.1],['Durban',30.95,-29.9,31.05,-29.82]],
+'Kenya':[['Nairobi',36.75,-1.32,36.9,-1.25],['Mombasa',39.62,-4.08,39.7,-4.02]],
+'Senegal':[['Dakar',-17.5,14.65,-17.4,14.75]],
+'Ghana':[['Accra',-0.25,5.55,-0.15,5.65],['Kumasi',-1.65,6.66,-1.58,6.72]],
+'Nigeria':[['Lagos',3.33,6.45,3.42,6.6],['Abuja',7.42,9.02,7.52,9.1]],
+'Rwanda':[['Kigali',30.03,-1.98,30.13,-1.92]],
+'Uganda':[['Kampala',32.55,0.28,32.62,0.35]],
+'Botswana':[['Gaborone',25.88,-24.68,25.95,-24.62]],
+'Tunisia':[['Tunis',10.15,36.78,10.22,36.84]],
+'Israel':[['Tel Aviv',34.76,32.04,34.82,32.1],['Jerusalem',35.18,31.75,35.24,31.8]],
+'Jordan':[['Amman',35.85,31.93,35.95,32.0]],
+'UAE':[['Dubai',55.2,25.1,55.35,25.25]]};
+const CONT={Europe:['United Kingdom','Ireland','France','Germany','Netherlands','Belgium','Spain','Portugal','Italy','Switzerland','Austria','Poland','Czechia','Slovakia','Hungary','Romania','Bulgaria','Croatia','Slovenia','Serbia','Greece','Turkey','Sweden','Norway','Finland','Denmark','Estonia','Latvia','Lithuania','Russia','Ukraine'],
+'Americas':['USA','Canada','Mexico','Brazil','Argentina','Chile','Colombia','Peru','Uruguay'],
+'Asia & Oceania':['Japan','South Korea','Taiwan','Thailand','Malaysia','Indonesia','Philippines','India','Sri Lanka','Australia','New Zealand'],
+'Africa & Middle East':['South Africa','Kenya','Senegal','Ghana','Nigeria','Rwanda','Uganda','Botswana','Tunisia','Israel','Jordan','UAE']};
+// Region photo rounds: country -> {region: [boxes]}
+const PR={
+'Brazil':{'South':[['Curitiba',-49.32,-25.5,-49.22,-25.4],['Porto Alegre',-51.25,-30.1,-51.15,-30.0]],'Southeast':[['São Paulo',-46.75,-23.65,-46.55,-23.5],['Rio de Janeiro',-43.3,-22.95,-43.15,-22.85]],'Northeast':[['Recife',-34.95,-8.12,-34.87,-8.02],['Fortaleza',-38.6,-3.8,-38.45,-3.7],['Salvador',-38.55,-13.0,-38.4,-12.9]],'North':[['Manaus',-60.05,-3.15,-59.95,-3.05],['Belém',-48.52,-1.47,-48.43,-1.38]],'Center-West':[['Brasília',-47.95,-15.85,-47.85,-15.75],['Goiânia',-49.3,-16.72,-49.2,-16.65]]},
+'Russia':{'European Russia':[['Moscow',37.5,55.7,37.7,55.8],['Saint Petersburg',30.25,59.9,30.4,59.97],['Kazan',49.05,55.75,49.2,55.82]],'Siberia':[['Novosibirsk',82.85,54.97,83.0,55.05],['Krasnoyarsk',92.8,55.98,93.0,56.05],['Irkutsk',104.22,52.25,104.32,52.32]],'Far East':[['Vladivostok',131.85,43.08,131.98,43.18],['Khabarovsk',135.03,48.42,135.12,48.5]],'Caucasus':[['Makhachkala',47.45,42.95,47.55,43.0]]},
+'USA':{'Northeast':[['New York',-74.05,40.65,-73.85,40.8],['Boston',-71.12,42.33,-71.03,42.38]],'South':[['Atlanta',-84.45,33.72,-84.35,33.8],['Houston',-95.45,29.7,-95.3,29.8]],'Midwest':[['Chicago',-87.75,41.8,-87.6,41.95],['Minneapolis',-93.3,44.93,-93.2,45.0]],'West':[['Los Angeles',-118.4,33.95,-118.2,34.1],['Phoenix',-112.15,33.4,-112.0,33.52],['Seattle',-122.38,47.58,-122.28,47.65],['Denver',-105.05,39.65,-104.9,39.8]]},
+'Australia':{'New South Wales':[['Sydney',151.1,-33.95,151.3,-33.8]],'Victoria':[['Melbourne',144.9,-37.85,145.05,-37.75]],'South Australia':[['Adelaide',138.55,-34.95,138.65,-34.88]],'Western Australia':[['Perth',115.8,-32.0,115.9,-31.9]],'Queensland':[['Brisbane',152.98,-27.5,153.08,-27.42]]},
+'Japan':{'Hokkaido':[['Sapporo',141.3,43.02,141.4,43.1]],'Kanto (Tokyo area)':[['Tokyo',139.6,35.6,139.85,35.75]],'Kansai (Osaka area)':[['Osaka',135.45,34.62,135.55,34.72],['Kyoto',135.73,34.97,135.8,35.03]],'Kyushu':[['Fukuoka',130.35,33.55,130.45,33.62]],'Okinawa':[['Naha',127.66,26.19,127.72,26.24]]},
+'Thailand':{'Central plains':[['Bangkok',100.45,13.7,100.6,13.8]],'North (Chiang Mai, Chiang Rai)':[['Chiang Mai',98.95,18.76,99.02,18.82]],'Northeast (Isan)':[['Khon Kaen',102.8,16.4,102.86,16.46]],'South':[['Phuket',98.33,7.85,98.42,7.95],['Hat Yai',100.44,6.98,100.5,7.03]]},
+'Argentina':{'Pampas (Buenos Aires province)':[['Buenos Aires',-58.5,-34.65,-58.35,-34.55],['La Plata',-57.98,-34.95,-57.9,-34.88]],'Patagonia':[['Bariloche',-71.35,-41.16,-71.25,-41.12],['Comodoro Rivadavia',-67.52,-45.9,-67.45,-45.84]],'Northwest (Salta, Jujuy)':[['Salta',-65.45,-24.82,-65.38,-24.76]],'Northeast (Misiones)':[['Posadas',-55.95,-27.4,-55.88,-27.35]]},
+'South Africa':{'Western Cape':[['Cape Town',18.4,-34.0,18.55,-33.9],['Stellenbosch',18.83,-33.95,18.9,-33.92]],'Gauteng':[['Johannesburg',27.95,-26.25,28.1,-26.1],['Pretoria',28.15,-25.78,28.25,-25.72]],'KwaZulu-Natal':[['Durban',30.95,-29.9,31.05,-29.82],['Pietermaritzburg',30.35,-29.63,30.42,-29.58]],'Eastern Cape':[['Gqeberha',25.55,-34.0,25.65,-33.92]]},
+'Indonesia':{'Java':[['Jakarta',106.78,-6.25,106.9,-6.15],['Bandung',107.58,-6.95,107.65,-6.88],['Surabaya',112.7,-7.32,112.78,-7.24]],'Bali':[['Denpasar',115.18,-8.72,115.26,-8.62]],'Sumatra':[['Medan',98.63,3.55,98.72,3.62],['Padang',100.33,-0.97,100.4,-0.9]],'Sulawesi':[['Makassar',119.4,-5.18,119.46,-5.12],['Manado',124.82,1.45,124.88,1.5]]}};
+
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const DECKS=Object.keys(D);
+for(const d of DECKS)D[d].cat=D[d].cat||'Country ID';
+const CATS=['All categories','Country ID','World regions','Regional ID','Advanced meta'];
+const key=(d,c)=>d+'|'+c[0];
+const MIN=6e4,DAY=864e5,IV=[10*MIN,DAY,3*DAY,7*DAY,16*DAY,35*DAY,75*DAY],MASTER=4;
+const dstr=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const today=()=>dstr(Date.now());
+const REL={stable:'Stable fact',reliable:'Reliable',regional:'Regional tendency',variable:'Changes with coverage'};
+
+/* ---------- state, storage, migration, merge ---------- */
+const blank=()=>({v:2,c:{},log:{},x:{},ph:{},cr:{n:0,pts:0},set:{src:'panoramax',tok:'',tgt:30,newMax:20}});
+let S=blank();
+function migrate(o){const now=Date.now();for(const k in o.c||{}){const r=o.c[k];if(!r)continue;S.c[k]={a:(r.r||0)+(r.w||0),r:r.r||0,s:Math.min(r.b||0,3),lap:r.w||0,due:now,last:now-DAY,ms:0}}}
+function load(){
+ try{const s=JSON.parse(localStorage.getItem('geoT2')||'null');if(s&&s.v===2){S=Object.assign(blank(),s);S.set=Object.assign(blank().set,s.set||{});return}}catch(e){}
+ try{const o=JSON.parse(localStorage.getItem('geoT')||'null');if(o&&o.c)migrate(o)}catch(e){}
+}
+function merge(r){
+ if(!r)return;if(r.v!==2){const keep=S;S=blank();migrate(r);const m=S;S=keep;r=m}
+ for(const k in r.c||{}){const a=S.c[k],b=r.c[k];if(!a||(b.last||0)>(a.last||0))S.c[k]={...b}}
+ for(const d in r.log||{}){const a=S.log[d],b=r.log[d];if(!a||(b.n||0)>(a.n||0))S.log[d]={...b}}
+ for(const k in r.x||{})S.x[k]=Math.max(S.x[k]||0,r.x[k]);
+ for(const k in r.ph||{}){const a=S.ph[k],b=r.ph[k];if(!a||(b.a||0)>(a.a||0))S.ph[k]={...b}}
+ if(r.cr&&(r.cr.n||0)>(S.cr.n||0))S.cr={...r.cr};
+}
+let dbDoc=null,syncT;
+const setSync=t=>{$('sync').textContent=t};
+function save(){
+ try{localStorage.setItem('geoT2',JSON.stringify(S))}catch(e){}
+ if(dbDoc){clearTimeout(syncT);syncT=setTimeout(()=>dbDoc.set(JSON.parse(JSON.stringify(S))).then(()=>setSync('Progress synced to your Claude account.')).catch(()=>setSync('Couldn’t sync just now; saved in this browser.')),1500)}
+}
+load();
+setSync(window.claude?'Connecting to your Claude account…':'Progress saves in this browser. Use Settings → Move your progress to copy it to another device.');
+(async()=>{try{if(!window.claude)return;const db=await claude.use('db'),u=await claude.use('user');if(!db||!u){setSync('Progress saves in this browser.');return}
+ const id=await u.id();const d=db.doc('data/users/'+id+'/geo2');const snap=await d.get();if(snap.exists)merge(snap.data());
+ else{const old=await db.doc('data/users/'+id+'/geo').get();if(old.exists)merge(old.data())}
+ dbDoc=d;render();setSync('Progress synced to your Claude account.');save()}catch(e){setSync('Progress saves in this browser.')}})();
+
+/* ---------- scheduling ---------- */
+const st=k=>S.c[k];
+function record(k,ok,ms,chosen,correct){
+ const s=S.c[k]||{a:0,r:0,s:0,lap:0,due:0,last:0,ms:0};const fresh=!s.a;
+ s.a++;if(ok)s.r++;else{s.lap++;s.s=0;s.due=Date.now()+MIN}
+ ms=Math.min(ms,60000);s.ms=s.ms?Math.round(s.ms*.7+ms*.3):ms;s.last=Date.now();S.c[k]=s;
+ const L=S.log[today()]||(S.log[today()]={n:0,r:0,ms:0,nw:0});L.n++;if(ok)L.r++;L.ms+=ms;if(fresh)L.nw=(L.nw||0)+1;
+ if(!ok&&chosen&&correct){const xk=correct+' → '+chosen;S.x[xk]=(S.x[xk]||0)+1}
+}
+function confide(k,c){const s=S.c[k];if(!s)return;
+ if(c==='g'){s.s=Math.max(0,s.s-1);s.due=Date.now()+IV[0]}
+ else if(c==='u'){s.s=Math.max(1,s.s);s.due=Date.now()+IV[s.s]/2}
+ else{s.s=Math.min(s.s+1,IV.length-1);s.due=Date.now()+IV[s.s]}
+ s.conf=c}
+const ALLCARDS=DECKS.flatMap(d=>D[d].c.map(c=>({d,c,k:key(d,c)})));
+
+/* ---------- options & validation ---------- */
+function opts(d,c){
+ if(D[d].fixed)return D[d].fixed.slice();
+ if(c[3]&&c[3].length)return shuffle([...new Set(c[3])]);
+ const others=[...new Set(D[d].c.map(x=>x[1]))].filter(a=>a!==c[1]);
+ return shuffle([c[1],...shuffle(others).slice(0,3)]);
+}
+function validate(){
+ const bad=[];const seen=new Set();
+ for(const{d,c,k}of ALLCARDS){
+  if(seen.has(k))bad.push(D[d].n+': duplicate card "'+c[0]+'"');seen.add(k);
+  const o=D[d].fixed||(c[3]&&c[3].length?c[3]:null);
+  if(o){if(!o.includes(c[1]))bad.push(D[d].n+': answer missing from choices for "'+c[0]+'"');if(new Set(o).size!==o.length)bad.push(D[d].n+': repeated choice in "'+c[0]+'"')}
+  else if(new Set(D[d].c.map(x=>x[1])).size<4)bad.push(D[d].n+': fewer than 4 distinct answers');
+ }
+ const m=$('valMsg');m.textContent=bad.length?bad.length+' issue(s): '+bad.slice(0,5).join('; '):'All '+ALLCARDS.length+' cards passed: every card has its answer among distinct choices.';
+ if(bad.length)console.warn(bad);
+}
+
+/* ---------- lookalikes & clue lookup ---------- */
+const ALIAS={'USA':['United States','USA / Canada'],'United Kingdom':['UK / Ireland','UK'],'Palestine':['Palestine (West Bank)'],'Russia':['Russia / former USSR','Ukraine / Russia','Russia / Kazakhstan','Russia / Northern Europe']};
+const parts=a=>String(a).split(' / ').map(s=>s.trim());
+function matches(ans,country){return ans===country||parts(ans).includes(country)||(ALIAS[country]||[]).includes(ans)}
+function clueFor(country,max=6){
+ const by={};
+ for(const{d,c}of ALLCARDS){if(D[d].cat==='Regional ID')continue;
+  let t=null;
+  if(d==='drive'){if(c[0]===country||(ALIAS[country]||[]).includes(c[0]))t='Drives on the '+c[1].toLowerCase()}
+  else if(matches(c[1],country))t=D[d].n+': '+c[0];
+  if(t&&!by[d])by[d]=t}
+ const order=['drive','alpha','street','dom','road','pole','bol','plate','sign','curb','fund','veg','phone','cur','car','africa','me','roadnum'];
+ return order.filter(d=>by[d]).map(d=>by[d]).concat(Object.keys(by).filter(d=>!order.includes(d)).map(d=>by[d])).slice(0,max);
+}
+function looks(ans){const s=new Set();for(const p of parts(ans))(LOOK[p]||[]).forEach(x=>s.add(x));parts(ans).forEach(p=>s.delete(p));return[...s].slice(0,4)}
+function regionTips(region){const out=[];for(const{d,c}of ALLCARDS)if(D[d].cat==='Regional ID'&&(c[1]===region||c[1].startsWith(region)||region.startsWith(c[1])))out.push(c[0]);return out.slice(0,4)}
+
+/* ---------- generic quiz box ---------- */
+function Quiz(root,onNext){
+ const el=sel=>root.querySelector(sel);let cur=null,done=false,t0=0;
+ root.innerHTML='<div class="qk" aria-live="polite"></div><div class="qp" style="font-size:clamp(26px,6vw,44px);font-weight:900;line-height:1.1;margin:8px 0 6px;overflow-wrap:anywhere"></div><p class="qs" style="color:#c4c7cc;margin:0 0 16px"></p><div class="opts" role="group" aria-label="Answers"></div><div class="fb" aria-live="polite"></div><div class="conf" role="group" aria-label="How sure were you?"><button data-c="g">Guessed (G)</button><button data-c="u">Unsure (U)</button><button data-c="c">Confident (C)</button></div><div class="row"><button class="btn nx">Next</button><span class="small">Keys: 1\u20134 answer \u00b7 G/U/C \u00b7 Enter next \u00b7 swipe left for next</span></div>';
+ const show=q=>{cur=q;done=false;t0=performance.now();
+  el('.qk').innerHTML=q.label;
+  const p=el('.qp');if(q.svg){p.innerHTML=q.svg;el('.qs').textContent=q.sub||''}else{p.textContent=q.prompt;el('.qs').textContent=q.sub||''}
+  el('.opts').innerHTML=q.options.map((o,i)=>`<button data-i="${i}"><i>${i+1}</i>${esc(o)}</button>`).join('');
+  el('.fb').innerHTML='';el('.conf').classList.remove('on');el('.nx').textContent='Skip';
+  const f=el('.opts button');if(f&&root.offsetParent)f.focus({preventScroll:true});
+ };
+ const answer=i=>{if(done||!cur)return;const o=cur.options[i];if(o===undefined)return;done=true;
+  const ok=o===cur.answer,ms=Math.round(performance.now()-t0);lastOk=ok;
+  record(cur.k,ok,ms,o,cur.answer);
+  [...el('.opts').children].forEach((b,j)=>{b.disabled=true;if(cur.options[j]===cur.answer)b.className='ok';else if(j===i)b.className='bad'});
+  const s=st(cur.k),hist=s?` You’ve answered this ${s.r}/${s.a} correctly.`:'';
+  const lk=looks(cur.answer);
+  el('.fb').innerHTML=`<p><b>${ok?'Correct.':'It’s '+esc(cur.answer)+'.'}</b> ${esc(cur.tip||'')}</p>`+
+   (cur.why?`<p class="small">Why it matters: ${esc(cur.why)}</p>`:'')+
+   (lk.length?`<p class="small">Often confused with: ${esc(lk.join(', '))}. Check the clue above before committing.</p>`:'')+
+   (!ok?`<p class="small">You picked ${esc(o)}.${lk.includes(o)?' That’s a classic lookalike.':''}</p>`:'')+`<p class="small">${hist.trim()}</p>`;
+  if(ok){el('.conf').classList.add('on');el('.nx').textContent='Next (counts as unsure)'}else el('.nx').textContent='Next';
+  save();render();
+ };
+ let lastOk=false;
+ const next=c=>{if(cur&&done&&lastOk){confide(cur.k,c||'u');save();render()}onNext()};
+ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.i!=null)answer(+b.dataset.i);else if(b.dataset.c)next(b.dataset.c);else if(b.classList.contains('nx'))next()});
+ let tx=null;root.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+ root.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(dx<-70&&done)next()},{passive:true});
+ return{show,answer,next,isDone:()=>done,root};
+}
+
+/* ---------- drill ---------- */
+let dCat='All categories',dDeck='all',mode='due',last='';
+function pool(){return ALLCARDS.filter(x=>(dDeck==='all'?(dCat==='All categories'||D[x.d].cat===dCat):x.d===dDeck))}
+function pick(){
+ const now=Date.now();let P=pool().filter(x=>x.k!==last);if(!P.length)P=pool();
+ if(mode==='weak'){const w=P.filter(x=>{const s=st(x.k);return s&&s.lap>0&&s.r/s.a<.8}).sort((a,b)=>st(a.k).r/st(a.k).a-st(b.k).r/st(b.k).a);
+  if(w.length)return{x:rnd(w.slice(0,5)),why:'Weak spot'};return{x:rnd(P),why:'No weak spots here yet: free practice'}}
+ if(mode==='all'){const wt=P.map(x=>1/((st(x.k)?st(x.k).s:0)+1)**2),tot=wt.reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(let i=0;i<P.length;i++){r-=wt[i];if(r<=0)return{x:P[i],why:'Free practice'}}return{x:P[0],why:'Free practice'}}
+ const due=P.filter(x=>st(x.k)&&st(x.k).due<=now).sort((a,b)=>st(a.k).due-st(b.k).due);
+ if(due.length)return{x:rnd(due.slice(0,3)),why:'Due for review'};
+ const L=S.log[today()]||{},fresh=P.filter(x=>!st(x.k));
+ if(fresh.length&&(L.nw||0)<S.set.newMax)return{x:rnd(fresh),why:'New card'};
+ const seen=P.filter(x=>st(x.k)).sort((a,b)=>st(a.k).due-st(b.k).due);
+ if(seen.length)return{x:seen[0],why:fresh.length?'Daily new-card limit reached: reviewing ahead':'All caught up: reviewing ahead'};
+ return{x:rnd(P),why:'New card'};
+}
+function status(k){const s=st(k);if(!s)return'new';if(s.s>=MASTER)return'mastered';return'learning, step '+s.s}
+const dq=Quiz($('qc'),()=>drillNext());
+function drillNext(){
+ const{x,why}=pick();last=x.k;const{d,c}=x,dk=D[d];
+ dq.show({k:x.k,answer:d==='drive'?c[1]:c[1],options:opts(d,c),svg:c[4]||null,prompt:c[0],sub:c[4]?c[0]+'. '+dk.k:dk.k,
+  tip:c[2]||dk.tip||({dom:'Watch shop signs and billboards for web addresses.',phone:'Look on shop signs, adverts and truck doors.',br:'Brazilian shops print the area code in brackets before the number.',ru:'The region code sits in the box at the right end of the plate.'}[d]||''),
+  why:dk.why,label:`${esc(dk.n)} · ${esc(status(x.k))} · ${esc(why)}<span class="badge ${dk.rel||''}">${esc(REL[dk.rel]||'Reliable')}${dk.rev?' · checked '+esc(dk.rev):''}</span>`});
+ queueInfo();
+}
+function queueInfo(){const now=Date.now(),P=pool(),due=P.filter(x=>st(x.k)&&st(x.k).due<=now).length,L=S.log[today()]||{},nw=Math.max(0,Math.min(P.filter(x=>!st(x.k)).length,S.set.newMax-(L.nw||0)));
+ $('queueInfo').textContent=`In this selection: ${due} due now · ${nw} new left today · ${P.filter(x=>st(x.k)&&st(x.k).s>=MASTER).length}/${P.length} mastered.`}
+$('catSel').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
+function deckChips(){const ds=DECKS.filter(d=>dCat==='All categories'||D[d].cat===dCat);
+ $('decks').innerHTML=`<button data-d="all" aria-pressed="${dDeck==='all'}">All in ${esc(dCat==='All categories'?'everything':dCat)}</button>`+ds.map(d=>`<button data-d="${d}" aria-pressed="${dDeck===d}">${esc(D[d].n)}</button>`).join('')}
+$('catSel').addEventListener('change',e=>{dCat=e.target.value;dDeck='all';deckChips();drillNext()});
+$('modeSel').addEventListener('change',e=>{mode=e.target.value;drillNext()});
+$('decks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dDeck=b.dataset.d;deckChips();drillNext()});
+
+/* ---------- dashboard ---------- */
+function render(){
+ const now=Date.now(),cards=ALLCARDS;let a=0,r=0;for(const k in S.c){a+=S.c[k].a;r+=S.c[k].r}
+ const mast=cards.filter(x=>st(x.k)&&st(x.k).s>=MASTER).length;
+ $('dMast').textContent=Math.round(100*mast/cards.length)+'%';
+ $('dAcc').textContent=a?Math.round(100*r/a)+'%':'–';
+ let sd=0,t=new Date();if(!(S.log[today()]||{}).n)t.setDate(t.getDate()-1);while((S.log[dstr(t)]||{}).n){sd++;t.setDate(t.getDate()-1)}
+ $('dStreak').textContent=sd;
+ $('dDue').textContent=cards.filter(x=>st(x.k)&&st(x.k).due<=now).length;
+ let tn=0,tm=0;for(const d in S.log){tn+=S.log[d].n||0;tm+=S.log[d].ms||0}
+ $('dTime').textContent=tn?(tm/tn/1000).toFixed(1)+'s':'–';
+ const L=S.log[today()]||{n:0,r:0};$('tBar').style.width=Math.min(100,100*L.n/S.set.tgt)+'%';
+ $('tTxt').textContent=`${L.n} of ${S.set.tgt} reviews today${L.n?` · ${Math.round(100*L.r/L.n)}% correct`:''}${L.n>=S.set.tgt?' · target hit':''}.`;
+ const days=[...Array(7).keys()].reverse().map(i=>{const x=new Date();x.setDate(x.getDate()-i);return dstr(x)});
+ const mx=Math.max(1,...days.map(d=>(S.log[d]||{}).n||0));
+ $('wk').innerHTML=days.map(d=>{const l=S.log[d]||{n:0,r:0};const wd=new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short'});return `<div><span>${l.n?Math.round(100*l.r/l.n)+'%':''}</span><i style="height:${100*l.n/mx}%"></i><span>${esc(wd)}</span><span>${l.n}</span></div>`}).join('');
+ $('deckPerf').innerHTML=DECKS.map(d=>{let da=0,dr=0,m=0;for(const c of D[d].c){const s=st(key(d,c));if(s){da+=s.a;dr+=s.r;if(s.s>=MASTER)m++}}
+  return da?`<div class="bar"><span>${esc(D[d].n)}</span><div><i style="width:${100*dr/da}%"></i></div><em>${Math.round(100*dr/da)}% · ${m}/${D[d].c.length}</em></div>`:''}).join('')||'<p class="small">Answer some cards to see your strengths.</p>';
+ const by={};for(const{d,c,k}of cards){const s=st(k);if(!s)continue;const n=d==='drive'?c[0]:c[1];const o=by[n]||(by[n]={a:0,r:0});o.a+=s.a;o.r+=s.r}
+ const arr=Object.entries(by).filter(([,o])=>o.a>=2);
+ const li=(n,o)=>`<li>${esc(n)}<span>${Math.round(100*o.r/o.a)}% of ${o.a}</span></li>`;
+ $('weakL').innerHTML=arr.slice().sort((x,y)=>x[1].r/x[1].a-y[1].r/y[1].a).slice(0,6).map(([n,o])=>li(n,o)).join('')||'<li>Not enough answers yet<span></span></li>';
+ $('strongL').innerHTML=arr.filter(([,o])=>o.a>=3).sort((x,y)=>y[1].r/y[1].a-x[1].r/x[1].a||y[1].a-x[1].a).slice(0,6).map(([n,o])=>li(n,o)).join('')||'<li>Not enough answers yet<span></span></li>';
+ $('confL').innerHTML=Object.entries(S.x).sort((x,y)=>y[1]-x[1]).slice(0,6).map(([n,v])=>`<li>${esc(n)}<span>${v}×</span></li>`).join('')||'<li>No mix-ups yet<span></span></li>';
+ const pa=Object.values(S.ph).reduce((s,o)=>s+o.a,0),pr=Object.values(S.ph).reduce((s,o)=>s+o.r,0);
+ $('photoL').innerHTML=pa?`<li>All photo rounds<span>${Math.round(100*pr/pa)}% of ${pa}</span></li>`+Object.entries(S.ph).filter(([,o])=>o.a>=2).sort((x,y)=>x[1].r/x[1].a-y[1].r/y[1].a).slice(0,5).map(([n,o])=>li(n,o)).join('')+(S.cr.n?`<li>Clue rounds<span>${S.cr.n} played · avg ${Math.round(S.cr.pts/S.cr.n)} pts</span></li>`:''):'<li>No photo rounds yet<span></span></li>';
+ queueInfo();
+}
+
+/* ---------- photos ---------- */
+let blocked=false;const recent=[];
+async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+function subBox(b,s){const[,x1,y1,x2,y2]=b,w=Math.min(s,x2-x1),h=Math.min(s,y2-y1),x=x1+Math.random()*(x2-x1-w),y=y1+Math.random()*(y2-y1-h);return[x,y,x+w,y+h]}
+const bb=a=>a.map(v=>v.toFixed(5)).join(',');
+async function pmx(b){
+ const j=await getJSON('https://api.panoramax.xyz/api/search?limit=60&bbox='+bb(b));
+ const f=((j&&j.features)||[]).filter(x=>x.assets&&(x.assets.sd||x.assets.thumb)&&!recent.includes(x.id));if(!f.length)return null;
+ const x=rnd(f),p=x.properties||{},lic=(x.links||[]).find(l=>l.rel==='license'),g=(x.geometry||{}).coordinates||[],fov=(p['pers:interior_orientation']||{}).field_of_view;
+ return{id:x.id,src:(x.assets.sd||x.assets.thumb).href,alt:x.assets.thumb&&x.assets.thumb.href,by:((x.providers||[])[0]||{}).name||'Panoramax contributor',lic:lic?String(lic.title||'').replace(/^License for this object \(/,'').replace(/\)$/,''):'see source',page:'https://api.panoramax.xyz/#focus=pic&pic='+encodeURIComponent(x.id),lon:g[0],lat:g[1],pano:fov===360,date:String(p.datetime||'').slice(0,10),site:'Panoramax'};
+}
+async function mly(b){
+ const j=await getJSON('https://graph.mapillary.com/images?fields=id,thumb_1024_url,thumb_2048_url,captured_at,creator,computed_geometry,geometry,is_pano&limit=50&bbox='+bb(b)+'&access_token='+encodeURIComponent(S.set.tok));
+ const f=((j&&j.data)||[]).filter(x=>x.thumb_1024_url&&!recent.includes(x.id));if(!f.length)return null;
+ const x=rnd(f),g=(x.computed_geometry||x.geometry||{}).coordinates||[];
+ return{id:x.id,src:x.thumb_2048_url||x.thumb_1024_url,alt:x.thumb_1024_url,by:(x.creator||{}).username||'Mapillary contributor',lic:'CC BY-SA 4.0',page:'https://www.mapillary.com/app/?pKey='+encodeURIComponent(x.id),lon:g[0],lat:g[1],pano:!!x.is_pano,date:x.captured_at?new Date(x.captured_at).toISOString().slice(0,10):'',site:'Mapillary'};
+}
+async function getPhoto(boxes){
+ const useM=S.set.src==='mapillary'&&S.set.tok;let lastErr=null;
+ for(const b of shuffle(boxes.slice())){for(const sz of[0.03,0.08,null]){
+  const box=sz?subBox(b,sz):b.slice(1);
+  try{const r=useM?await mly(box):await pmx(box);if(r){recent.push(r.id);if(recent.length>40)recent.shift();r.place=b[0];return r}}
+  catch(e){lastErr=e;if(e instanceof TypeError){blocked=true;throw e}}
+ }}
+ if(lastErr&&useM)throw lastErr;return null;
+}
+function photoHTML(p){
+ return `<div class="photo${p.pano?' pano':''}" id="ph"><img id="phImg" alt="Street-level photo to identify" referrerpolicy="no-referrer"><div class="credit" id="phCred">Loading…</div></div>`+(p.pano?'<p class="small" style="margin:6px 0 0">360° photo: swipe or scroll sideways to look around.</p>':'');
+}
+function mountPhoto(p){
+ const box=$('ph'),img=$('phImg');
+ if(p.pano){box.style.overflowX='auto';img.style.width='300%';img.style.maxWidth='none';img.style.objectFit='cover'}
+ img.onload=()=>{if(p.pano)box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;$('phCred').textContent='© '+p.by+' · '+p.site+' · '+p.lic+(p.date?' · '+p.date:'')};
+ img.onerror=()=>{if(p.alt&&img.src!==p.alt)img.src=p.alt;else $('phCred').textContent='Photo failed to load. Try the next one.'};
+ img.src=p.src;
+}
+const osm=(lat,lon,z=12)=>`https://www.openstreetmap.org/?mlat=${(+lat).toFixed(5)}&mlon=${(+lon).toFixed(5)}#map=${z}/${(+lat).toFixed(4)}/${(+lon).toFixed(4)}`;
+const linkRow=p=>`<div class="row"><a href="${esc(p.page)}" target="_blank" rel="noopener">Open photo on ${esc(p.site)}</a>${p.lat!=null?`<a href="${esc(osm(p.lat,p.lon,14))}" target="_blank" rel="noopener">Show on map</a>`:''}</div>`;
+
+/* ---------- round trainer ---------- */
+let rm='photo',cont='All',regC='Brazil',busy=false;const lastC=[];
+function rOpts(){
+ if(rm==='photo')$('rOpts').innerHTML=`<label class="small" for="contSel">Region</label><select id="contSel">${['All',...Object.keys(CONT)].map(c=>`<option${c===cont?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
+ else if(rm==='region')$('rOpts').innerHTML=`<label class="small" for="regSel">Country</label><select id="regSel">${Object.keys(PR).map(c=>`<option${c===regC?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
+ else $('rOpts').innerHTML='';
+ $('rNote').textContent=rm==='clue'?'Reveal clues one at a time. Fewer clues before a correct guess means more points; the region adds a bonus.':`Live street-level photos from ${S.set.src==='mapillary'&&S.set.tok?'Mapillary':'Panoramax'} (change in Settings). Photos are community uploads, so a few will be dull; skip those.`;
+}
+$('rMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rm=b.dataset.m;[...$('rMode').children].forEach(x=>x.setAttribute('aria-pressed',x===b));rOpts();newRound()});
+$('rOpts').addEventListener('change',e=>{if(e.target.id==='contSel')cont=e.target.value;if(e.target.id==='regSel')regC=e.target.value;newRound()});
+function choicesFor(ans,poolC){
+ const lk=[...(LOOK[ans]||[])].filter(x=>poolC.includes(x));const pick=shuffle(lk).slice(0,3);
+ const rest=shuffle(poolC.filter(x=>x!==ans&&!pick.includes(x)));while(pick.length<3&&rest.length)pick.push(rest.pop());
+ return shuffle([ans,...pick]);
+}
+function blockedMsg(){$('stage').innerHTML=`<p><b>Photos can’t load here.</b> The Claude viewer blocks images from other sites. Open the downloaded HTML file in Safari, Chrome or another browser to play photo rounds. Clue rounds work everywhere.</p><div class="row"><button class="btn" id="toClue">Play clue rounds</button></div>`;
+ $('toClue').onclick=()=>{$('rMode').querySelector('[data-m=clue]').click()}}
+async function newRound(){
+ if(rm==='clue')return clueRound();
+ if(blocked)return blockedMsg();
+ if(busy)return;busy=true;
+ $('stage').innerHTML='<div class="photo"><div class="load">Finding a street photo…</div></div>';
+ try{
+  let ans,boxes,options,region=null;
+  if(rm==='photo'){const poolC=(cont==='All'?Object.keys(PH):CONT[cont]).filter(c=>PH[c]);
+   let cands=poolC.filter(c=>!lastC.includes(c));if(!cands.length)cands=poolC;ans=rnd(cands);boxes=PH[ans];options=choicesFor(ans,cont==='All'?Object.keys(PH):poolC)}
+  else{ans=regC;const regs=Object.keys(PR[regC]);region=rnd(regs);boxes=PR[regC][region];options=shuffle(regs.slice()).slice(0,5);if(!options.includes(region))options[0]=region;options=shuffle(options)}
+  let p=null,tries=0;
+  while(!p&&tries<3){p=await getPhoto(boxes);tries++;if(!p&&rm==='photo'){const poolC=(cont==='All'?Object.keys(PH):CONT[cont]);ans=rnd(poolC);boxes=PH[ans];options=choicesFor(ans,cont==='All'?Object.keys(PH):poolC)}}
+  if(!p){$('stage').innerHTML='<p>No photo found right now. The photo service may be busy.</p><div class="row"><button class="btn" id="rTry">Try again</button></div>';$('rTry').onclick=newRound;return}
+  lastC.push(ans);if(lastC.length>6)lastC.shift();
+  const correct=rm==='photo'?ans:region,qk=rm==='photo'?'Which country is this?':`Which part of ${ans} is this?`;
+  $('stage').innerHTML=photoHTML(p)+`<h3 style="margin:14px 0 10px">${esc(qk)}</h3><div class="opts" id="rO">${options.map((o,i)=>`<button data-i="${i}"><i>${i+1}</i>${esc(o)}</button>`).join('')}</div><div class="fb" id="rF" aria-live="polite"></div><div class="row"><button class="btn" id="rN">Skip photo</button></div>`;
+  mountPhoto(p);const t0=performance.now();let done=false;
+  $('rN').onclick=newRound;
+  $('rO').onclick=e=>{const b=e.target.closest('button');if(!b||done)return;done=true;const o=options[+b.dataset.i],ok=o===correct;
+   [...$('rO').children].forEach((x,j)=>{x.disabled=true;if(options[j]===correct)x.className='ok';else if(x===b)x.className='bad'});
+   const pk=rm==='photo'?correct:ans+': '+correct;const ph=S.ph[pk]||(S.ph[pk]={a:0,r:0});ph.a++;if(ok)ph.r++;
+   const L=S.log[today()]||(S.log[today()]={n:0,r:0,ms:0,nw:0});L.n++;if(ok)L.r++;L.ms+=Math.min(60000,Math.round(performance.now()-t0));
+   if(!ok){const xk=correct+' → '+o;S.x[xk]=(S.x[xk]||0)+1}
+   save();render();
+   const tips=rm==='photo'?clueFor(correct):regionTips(correct),lk=rm==='photo'?looks(correct):[];
+   $('rF').innerHTML=`<p><b>${ok?'Correct.':'It’s '+esc(correct)+'.'}</b> Taken near ${esc(p.place)}${rm==='region'?', '+esc(ans):''}.</p>`+
+    (tips.length?`<p class="small" style="margin-top:10px">What to look for in ${esc(correct)}:</p><ul class="clues">${tips.map(t=>`<li class="m">${esc(t)}</li>`).join('')}</ul>`:'')+
+    (lk.length?`<p class="small">Lookalikes: ${esc(lk.join(', '))}.${!ok&&lk.includes(o)?' You picked one of them; use Compare to train the split.':''}</p>`:'')+
+    `<p class="small">Not every photo shows a clue. If this one had nothing useful, that’s realistic too: in a real round you’d move.</p>`+linkRow(p);
+   $('rN').textContent='Next photo';$('rN').focus()};
+ }catch(e){if(blocked)blockedMsg();else{$('stage').innerHTML=`<p>Couldn’t reach the photo service (${esc(e.message||e)}).${S.set.src==='mapillary'?' Check your Mapillary token in Settings.':''}</p><div class="row"><button class="btn" id="rTry">Try again</button></div>`;$('rTry').onclick=newRound}}
+ finally{busy=false}
+}
+let lastR=-1;
+function clueRound(){
+ let i;do{i=Math.floor(Math.random()*ROUNDS.length)}while(i===lastR&&ROUNDS.length>1);lastR=i;
+ const R=ROUNDS[i],cl=shuffle(R.cl.slice()).sort((a,b)=>({w:0,m:1,s:2}[a[1]]-{w:0,m:1,s:2}[b[1]]));
+ let shown=1,phase='country',pts=0,ch=shuffle(R.ch.slice());
+ const draw=()=>{
+  $('stage').innerHTML=`<p class="small">Clue round · ${shown} of ${cl.length} clues revealed · worth ${Math.max(1000,5000-800*(shown-1))} pts</p><h3>You’ve landed somewhere. Clues so far:</h3><ul class="clues">${cl.slice(0,shown).map(c=>`<li>${esc(c[0])}</li>`).join('')}</ul>`+
+  (phase==='country'?`<div class="row" style="margin:0 0 10px"><button class="ghost" id="more"${shown>=cl.length?' disabled':''}>Reveal another clue (−800)</button></div><h3 style="margin:8px 0 10px">Which country?</h3><div class="opts" id="cO">${ch.map((o,j)=>`<button data-i="${j}"><i>${j+1}</i>${esc(o)}</button>`).join('')}</div>`:'')+'<div id="cR"></div>';
+  if(phase==='country'){$('more').onclick=()=>{shown++;draw()};$('cO').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=ch[+b.dataset.i],ok=o===R.a;
+   [...$('cO').children].forEach((x,j)=>{x.disabled=true;if(ch[j]===R.a)x.className='ok';else if(x===b)x.className='bad'});
+   pts=ok?Math.max(1000,5000-800*(shown-1)):0;if(!ok){const xk=R.a+' → '+o;S.x[xk]=(S.x[xk]||0)+1}
+   phase=ok?'region':'done';ok?regionQ():summary(ok,o)}}
+ };
+ const regionQ=()=>{const rg=shuffle(R.rgs.slice());$('cR').innerHTML=`<p><b>Correct: ${esc(R.a)}.</b> +${pts} pts. Bonus: which region? (+1000)</p><div class="opts" id="rgO">${rg.map((o,j)=>`<button data-i="${j}"><i>${j+1}</i>${esc(o)}</button>`).join('')}</div><div id="cS"></div>`;
+  $('rgO').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=rg[+b.dataset.i],ok=o===R.rg;[...$('rgO').children].forEach((x,j)=>{x.disabled=true;if(rg[j]===R.rg)x.className='ok';else if(x===b)x.className='bad'});if(ok)pts+=1000;summary(true,null,ok)}};
+ const summary=(ok,picked,rok)=>{
+  S.cr.n++;S.cr.pts+=pts;const L=S.log[today()]||(S.log[today()]={n:0,r:0,ms:0,nw:0});L.n++;if(ok)L.r++;save();render();
+  const strong=cl.filter(c=>c[1]==='s'),weak=cl.filter(c=>c[1]==='w'),tag={s:'Strong',m:'Medium',w:'Weak'};
+  const host=$('cS')||$('cR');
+  host.innerHTML=`<p class="score">${pts} pts</p>`+(!ok?`<p><b>It was ${esc(R.a)}</b>, not ${esc(picked)}.</p>`:'')+`<p>Region: <b>${esc(R.rg)}</b>${ok&&rok===false?' (you missed the bonus)':''}.</p>`+
+   `<h3 style="margin-top:12px">All the clues, ranked</h3><ul class="clues">${cl.slice().sort((a,b)=>({s:0,m:1,w:2}[a[1]]-{s:0,m:1,w:2}[b[1]])).map(c=>`<li class="${c[1]}">${esc(c[0])} · <b>${tag[c[1]]}</b><small>${esc(c[2])}</small></li>`).join('')}</ul>`+
+   (strong.length?`<p><b>Strongest:</b> ${esc(strong[0][0])}. Clues like this name the country on their own.</p>`:'')+(weak.length?`<p><b>Weakest:</b> ${esc(weak[0][0])}. Useful for confirming, risky to guess from alone.</p>`:'')+
+   `<div class="row"><a href="${esc(osm(R.ll[0],R.ll[1],6))}" target="_blank" rel="noopener">Show the area on a map</a></div><div class="row"><button class="btn" id="cN">Next round</button></div>`;
+  $('cN').onclick=clueRound;$('cN').focus()};
+ draw();
+}
+
+/* ---------- compare ---------- */
+let cg=CMP[0].id;
+$('cmpChips').innerHTML=CMP.map(g=>`<button data-g="${g.id}" aria-pressed="${g.id===cg}">${esc(g.n)}</button>`).join('');
+$('cmpChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cg=b.dataset.g;[...$('cmpChips').children].forEach(x=>x.setAttribute('aria-pressed',x===b));cmpRender()});
+let cq=null;
+function cmpRender(){const g=CMP.find(x=>x.id===cg);
+ $('cmpBody').innerHTML=`<div class="scroll" style="display:block"><table class="cmpT"><thead><tr><th>Clue</th>${g.cs.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${g.rows.map(r=>`<tr><th>${esc(r[0])}</th>${r.slice(1).map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p><b>The split:</b> ${esc(g.note)}</p><div id="cmpQ"></div>`;
+ cq=Quiz($('cmpQ'),cmpNext);cmpNext()}
+function cmpNext(){const g=CMP.find(x=>x.id===cg),cand=[];
+ g.rows.forEach((r,ri)=>r.slice(1).forEach((v,ci)=>{if(v!=='–'&&r.slice(1).filter(x=>x===v).length===1)cand.push([ri,ci])}));
+ const now=Date.now(),k=([ri,ci])=>'cmp:'+g.id+'|'+ri+'|'+ci;
+ const due=cand.filter(x=>!st(k(x))||st(k(x)).due<=now);const[ri,ci]=rnd(due.length?due:cand);const r=g.rows[ri];
+ cq.show({k:k([ri,ci]),prompt:r[ci+1],sub:r[0]+' — which country?',options:shuffle(g.cs.slice()),answer:g.cs[ci],tip:g.note,label:`Compare · ${esc(g.n)} · ${esc(r[0])}`})}
+
+/* ---------- sheets ---------- */
+$('sh').innerHTML=CATS.slice(1).map(cat=>`<h3 style="margin:22px 0 4px">${esc(cat)}</h3>`+DECKS.filter(d=>D[d].cat===cat).map(d=>{const dk=D[d];
+ return `<details><summary>${esc(dk.n)} (${dk.c.length})<span class="badge ${dk.rel||''}">${esc(REL[dk.rel]||'Reliable')}</span></summary>${dk.why?`<p class="note">${esc(dk.why)}</p>`:''}`+
+ (dk.c[0][4]?`<div class="figs">${dk.c.map(c=>`<figure>${c[4]}<figcaption><b>${esc(c[1])}</b>${esc(c[0])}. ${esc(c[2]||'')}</figcaption></figure>`).join('')}</div>`:
+ `<div class="grid">${(d==='drive'?dk.c.slice().sort((a,b)=>a[1].localeCompare(b[1])):dk.c).map(c=>`<div title="${esc(c[2]||'')}"><b>${esc(c[0])}</b><span>${esc(c[1])}</span></div>`).join('')}</div>`)+'</details>'}).join('')).join('');
+
+/* ---------- settings ---------- */
+$('srcSel').value=S.set.src;$('tok').value=S.set.tok;$('tgt').value=S.set.tgt;$('newMax').value=S.set.newMax;
+$('srcSel').onchange=e=>{S.set.src=e.target.value;save();rOpts()};
+$('tok').onchange=e=>{S.set.tok=e.target.value.trim();save();rOpts()};
+$('tgt').onchange=e=>{S.set.tgt=Math.max(5,+e.target.value||30);save();render()};
+$('newMax').onchange=e=>{S.set.newMax=Math.max(0,+e.target.value||0);save();render()};
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+$('expB').onclick=async()=>{const o=JSON.parse(JSON.stringify(S));o.set={...o.set,tok:''};const code='GT2:'+enc(o);$('io').value=code;
+ try{await navigator.clipboard.writeText(code);$('ioMsg').textContent='Copied. Paste it into the trainer on your other device.'}catch(e){$('io').select();$('ioMsg').textContent='Select the code above and copy it.'}};
+$('impB').onclick=()=>{try{const t=$('io').value.trim().replace(/^GT2:/,'');const o=JSON.parse(decodeURIComponent(escape(atob(t))));merge(o);save();render();$('ioMsg').textContent='Imported and merged.'}catch(e){$('ioMsg').textContent='That code didn’t work. Copy the whole thing, starting with GT2:.'}};
+let arm=false;$('reset').onclick=()=>{if(!arm){arm=true;$('rc').textContent='Tap again to erase everything.';setTimeout(()=>{arm=false;$('rc').textContent=''},4000);return}
+ const set=S.set;S=blank();S.set=set;save();render();drillNext();arm=false;$('rc').textContent='Progress erased.'};
+
+/* ---------- routing & keys ---------- */
+const VIEWS=['today','drill','rounds','compare','sheets','plan','settings'];let started={};
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
+ document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
+ document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
+ if(v==='rounds'&&!started.r){started.r=1;rOpts();newRound()}
+ if(v==='compare'&&!started.c){started.c=1;cmpRender()}
+ if(v==='today')render();
+}
+window.addEventListener('hashchange',route);
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const v=location.hash.slice(1);
+ const q=v==='drill'?dq:v==='compare'?cq:null;
+ if(q){const n=+e.key;if(n>=1&&n<=4&&!q.isDone())return q.answer(n-1);const m={g:'g',u:'u',c:'c'}[e.key.toLowerCase()];if(m&&q.isDone())return q.next(m);if(e.key==='Enter'&&q.isDone()&&!e.target.closest('button'))return q.next()}
+ if(v==='rounds'){const n=+e.key,o=document.querySelector('#stage .opts');if(n>=1&&n<=5&&o&&o.children[n-1]&&!o.children[n-1].disabled)o.children[n-1].click()}});
+deckChips();validate();drillNext();render();route();
+}
+
+</script>
+</body>
+</html>
