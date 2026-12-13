@@ -209,7 +209,7 @@ figure{margin:0}figcaption{font-size:14px;color:var(--mute);margin-top:6px}figca
 <div class="step"><div><b>Pin smart</b><p>Torn between two countries? Pin near the border between them. Big country with no region clue? Pin the populated part.</p></div></div>
 </div>
 <h3 style="margin-top:28px">Resources</h3>
-<ul class="note"><li><a href="https://www.plonkit.net">Plonkit</a>: country guides with photos.</li><li><a href="https://geohints.com">GeoHints</a>: side-by-side bollards, poles, scripts.</li><li><a href="https://learnablemeta.com">Learnable Meta</a>: in-game practice maps.</li><li><a href="https://panoramax.fr">Panoramax</a> and <a href="https://www.mapillary.com">Mapillary</a>: the open street photos used in photo rounds.</li></ul>
+<ul class="note"><li><a href="https://www.plonkit.net">Plonkit</a>: the best country guides, with photos. Many pole and bollard cards here come from it.</li><li><a href="https://geohints.com">GeoHints</a>: side-by-side bollards, poles, scripts.</li><li><a href="https://learnablemeta.com">Learnable Meta</a>: in-game practice maps.</li><li><a href="https://panoramax.fr">Panoramax</a> and <a href="https://www.mapillary.com">Mapillary</a>: the open street photos used in photo rounds.</li></ul>
 </div></section>
 
 <style>
@@ -247,7 +247,7 @@ figure{margin:0}figcaption{font-size:14px;color:var(--mute);margin-top:6px}figca
 <p class="small" id="sync"></p>
 </div></section>
 
-<footer class="dark" style="padding:16px 0;font-size:13px"><div class="w">Photos: Panoramax and Mapillary contributors, CC BY-SA 4.0 or Etalab 2.0, credited on each photo. Clues compiled from Plonkit-derived guides, GeoTips and community flashcards; Google car clues change with new coverage.</div></footer>
+<footer class="dark" style="padding:16px 0;font-size:13px"><div class="w">Photos: Panoramax and Mapillary contributors, CC BY-SA 4.0 or Etalab 2.0, credited on each photo. Clues compiled from Plonkit.net, Geometas, GeoTips and community flashcards; Google car clues change with new coverage.</div></footer>
 
 <script>
 let CLIP=0;
@@ -286,13 +286,13 @@ const sc=b=>`<svg class="vis" viewBox="0 0 220 200" role="img" aria-label="Utili
 const wire=(y,c='#222',w=1.5)=>`<path d="M0 ${y} Q110 ${y+10} 220 ${y}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
 const P={
 usa:sc(`${wire(34)}${wire(40)}${wire(112)}<rect x="100" y="22" width="12" height="152" fill="#7a5534"/><rect x="62" y="38" width="88" height="7" fill="#6b4a2c"/><rect x="114" y="60" width="18" height="30" rx="5" fill="#9aa1a8"/><rect x="80" y="62" width="18" height="30" rx="5" fill="#9aa1a8"/>`),
-jp:sc(`${wire(30)}${wire(38)}${wire(46)}${wire(70)}${wire(78,'#333',3)}${wire(90)}<rect x="100" y="20" width="12" height="154" fill="#b9bcbf"/><rect x="113" y="54" width="22" height="26" fill="#8f969c"/>${[60,76,92,108].map((y,i)=>`<rect x="${i%2?112:92}" y="${y}" width="8" height="3" fill="#555"/>`).join('')}<rect x="99" y="122" width="14" height="50" fill="${Y}"/>${[0,1,2].map(i=>`<rect x="${101.2+i*4.4}" y="122" width="2.2" height="50" fill="#222"/>`).join('')}`),
+jp:sc(`${wire(30)}${wire(38)}${wire(46)}${wire(70)}${wire(78,'#333',3)}${wire(90)}<rect x="100" y="20" width="12" height="154" fill="#b9bcbf"/><rect x="113" y="54" width="22" height="26" fill="#8f969c"/>${[60,76,92,108].map((y,i)=>`<rect x="${i%2?112:92}" y="${y}" width="8" height="3" fill="#555"/>`).join('')}<rect x="99" y="110" width="14" height="38" fill="${Y}"/>${[0,1,2].map(i=>`<rect x="${101.2+i*4.4}" y="110" width="2.2" height="38" fill="#222"/>`).join('')}`),
 hu:sc(`${wire(32)}${wire(40)}<polygon points="96,174 116,174 112,22 100,22" fill="#b8b8b0"/><rect x="74" y="34" width="64" height="5" fill="#666"/>${[48,64,80,96,112,128,144,160].map(y=>`<ellipse cx="106" cy="${y}" rx="2.6" ry="4.5" fill="#cfe2ee"/>`).join('')}`),
 au:sc(`${wire(34)}${wire(42)}<rect x="97" y="22" width="5" height="152" fill="#4a5058"/><rect x="112" y="22" width="5" height="152" fill="#4a5058"/><rect x="102" y="22" width="10" height="152" fill="#cbc5b8"/><rect x="74" y="36" width="66" height="6" fill="#4a5058"/>`),
 nl:sc(`<rect x="10" y="100" width="80" height="72" fill="#9a4a3a"/><polygon points="10,100 50,66 90,100" fill="#5a3a32"/><rect x="130" y="92" width="80" height="80" fill="#a85a44"/><polygon points="130,92 170,58 210,92" fill="#5a3a32"/><rect x="108" y="96" width="4" height="76" fill="#555"/><rect x="104" y="92" width="14" height="6" rx="2" fill="#555"/>`),
 uk:sc(`<rect x="104" y="26" width="10" height="148" fill="#6f4c2e"/>${[[220,70],[220,92],[220,114],[0,80],[0,100]].map(([x,y])=>`<line x1="109" y1="30" x2="${x}" y2="${y}" stroke="#222" stroke-width="1.2"/>`).join('')}<rect x="98" y="28" width="22" height="5" fill="#555"/>`),
 th:sc(`<rect x="100" y="20" width="12" height="154" fill="#b9bcbf"/>${[44,50,54,58,62,66,70,76].map((y,i)=>`<path d="M0 ${y} Q55 ${y+18-i*3} 106 ${y+4} T220 ${y-2+i}" stroke="#151515" stroke-width="2.2" fill="none"/>`).join('')}<path d="M88 58 q18 30 34 0 q-10 22 -34 6" stroke="#151515" stroke-width="2.5" fill="none"/>`),
-zab:sc(`${wire(40)}<rect x="104" y="40" width="10" height="134" fill="#7a5534"/><ellipse cx="107" cy="36" rx="9" ry="5.5" fill="#f4f4f0" stroke="#999"/><circle cx="116" cy="29" r="4" fill="#f4f4f0" stroke="#999"/><path d="M98 36 l-6 -4" stroke="#f4f4f0" stroke-width="3"/>`),
+zab:sc(`${wire(30)}${wire(48)}<rect x="104" y="26" width="10" height="148" fill="#7a5534"/><rect x="72" y="36" width="74" height="5" fill="#6b4a2c"/><rect x="76" y="54" width="66" height="5" fill="#6b4a2c"/>${[78,92,120,134].map(x=>`<rect x="${x}" y="27" width="5" height="9" rx="2" fill="#f4f4f0" stroke="#999"/><rect x="${x+2}" y="45" width="5" height="9" rx="2" fill="#f4f4f0" stroke="#999"/>`).join('')}`),
 zaa:sc(`${wire(44)}${wire(58)}${wire(72)}<rect x="104" y="30" width="10" height="144" fill="#7a5534"/>${[[44,-1],[58,1],[72,-1]].map(([y,s])=>`<rect x="${s<0?88:114}" y="${y-3}" width="16" height="6" rx="2" fill="#f4f4f0" stroke="#999"/>`).join('')}`),
 gh:sc(`${wire(34)}<rect x="104" y="36" width="10" height="138" fill="#7a5534"/><rect x="66" y="42" width="86" height="6" fill="#6b4a2c"/>${[72,109,146].map(x=>`<rect x="${x-4}" y="30" width="8" height="12" rx="2" fill="#f4f4f0" stroke="#999"/>`).join('')}`),
 fr:sc(`${wire(30)}${wire(40)}<rect x="101" y="28" width="12" height="146" fill="#c2c2ba"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<rect x="104" y="${50+i*13}" width="6" height="8" fill="#8f8f88"/>`).join('')}<polygon points="70,28 144,28 107,52" fill="none" stroke="#555" stroke-width="4"/><circle cx="70" cy="28" r="3" fill="#555"/><circle cx="144" cy="28" r="3" fill="#555"/>`),
@@ -311,7 +311,7 @@ D.road={n:'Road paint',k:'Where is this road?',c:[
 ['Yellow lines over white lines, in Europe','Roadworks','Temporary markings, e.g. Germany and Switzerland. Don’t mistake for Norway.',['Roadworks','Norway','Bus lane','School zone'],road('wd','w','wk')]]};
 D.pole={n:'Poles',k:'Where are these poles?',c:[
 ['Wooden pole, crossarm, grey cylinder transformers','USA / Canada','The "can" transformers are the giveaway.',['USA / Canada','UK / Ireland','Japan','Hungary'],P.usa],
-['Concrete pole, yellow sleeve with vertical black stripes, step pegs, many wires','Japan','The stripes on the yellow sleeve run vertically. Taiwan and South Korea use diagonal stripes instead.',['Japan','Thailand / Philippines','USA / Canada','Russia / former USSR'],P.jp],
+['Concrete pole, short yellow-and-black striped sleeve that stops above the ground, step pegs, many wires','Japan','Japan\u2019s sleeves are short and don\u2019t touch the ground; stripes can be vertical, diagonal, or white. Taiwan\u2019s diagonal stripes run to the ground; South Korea\u2019s are longer diagonals.',['Japan','Thailand / Philippines','USA / Canada','Russia / former USSR'],P.jp],
 ['Concrete pole with a column of holes','Hungary','Romania and Poland have holey poles too. Romania’s often have a painted base; Poland’s holes don’t reach the top or bottom.',['Hungary','Japan','Australia','Netherlands'],P.hu],
 ['Steel beams with concrete between them','Australia','"Stobie poles", mostly South Australia (Adelaide).',['Australia','USA / Canada','UK / Ireland','Russia / former USSR'],P.au],
 ['No overhead wires at all','Netherlands','Power runs underground almost everywhere.',['Netherlands','Thailand / Philippines','USA / Canada','Japan'],P.nl],
@@ -319,7 +319,7 @@ D.pole={n:'Poles',k:'Where are these poles?',c:[
 ['Huge tangles of black cable','Thailand / Philippines','Cable spaghetti is a Southeast Asia signal.',['Thailand / Philippines','Netherlands','USA / Canada','Hungary'],P.th],
 ['Concrete pole propped by a leaning second pole','Russia / former USSR','Common across Russia, Ukraine and Kazakhstan.',['Russia / former USSR','Japan','Australia','Netherlands'],P.ru],
 ['Ladder-like recesses, V-shaped top with arms, three wires','France','The "waffle pole". Spain has similar poles; Senegal uses French-style poles too.',['France','Hungary','Japan','Australia'],P.fr],
-['Africa: wooden pole topped by a white insulator that looks like a perched bird','South Africa','The "bird pole".',['South Africa','Ghana','Senegal','Kenya'],P.zab],
+['Africa: wooden pole with 1\u20135 crossbars carrying rows of small white insulators, like birds on a wire','South Africa','The "bird pole": South Africa\u2019s most common pole.',['South Africa','Ghana','Senegal','Kenya'],P.zab],
 ['Africa: wooden pole, three insulators sticking out sideways near the top','South Africa','Mostly the northeast: Limpopo, Gauteng, North West, Mpumalanga.',['South Africa','Senegal','Uganda','Nigeria'],P.zaa],
 ['Africa: French-style waffle pole with the V-shaped top','Senegal','Former French colony; poles, signs and bollards look French.',['Senegal','Ghana','Kenya','South Africa'],P.fr],
 ['Africa: wooden pole, three insulators evenly spaced on top of a crossbar','Ghana','Ghana’s standard wooden pole.',['Ghana','Senegal','Nigeria','Uganda'],P.gh],
@@ -443,7 +443,7 @@ D.bol={n:'Bollards',k:'Where is this roadside post?',c:[
 ['Yellow post with white reflectors','Iceland','A tall thin version follows the same pattern.',['Iceland','Belgium','Czechia','Spain'],bol({body:Y},[[46,14,Wt,.45]])],
 ['Chunky green post','Ireland','Bollards are rare in Ireland, but this one is distinctive.',['Ireland','Iceland','Germany','Turkey'],bol({w:30,body:'#3f8a4a'},[])],
 ['Rounded cylinder, black-and-white','Switzerland','Liechtenstein uses a similar rounded post.',['Switzerland','Poland','Australia','Iceland'],bol({shape:'round'},[[52,20,Bk,1],[56,12,Wt,.25]])],
-['Very large chunky white post, sometimes with a red reflector','France','Some French bollards are entirely white.',['France','Germany','Czechia','Japan'],bol({shape:'round',w:34},[[46,14,Rd,.35]])],
+['Round white post with a pointed top and a reflector band all the way around (grey or red)','France','Extremely common in France. Scotland has a similar post, but with a blunt top.',['France','Germany','Czechia','Japan'],bol({shape:'point',w:24},[[50,10,Rd,1]],[[50,10,Rd,1]])],
 ['Short white cylinder with a black base','Mexico','Sometimes with a yellow reflector.',['Mexico','Ireland','Switzerland','Turkey'],bol({shape:'round',top:84},[[112,22,Bk,1]])]]};
 const chev=(bg,fg,bd)=>`<svg class="vis" viewBox="0 0 320 170" role="img" aria-label="Chevron sign"><rect width="320" height="170" fill="#d6e6ee"/><rect y="132" width="320" height="38" fill="#9bb47a"/><rect x="156" y="80" width="8" height="60" fill="#888"/><rect x="88" y="28" width="144" height="62" rx="4" fill="${bg}" stroke="${bd||'#0003'}" stroke-width="${bd?5:1}"/>${[0,1,2].map(i=>{const x=106+i*38;return `<polygon points="${x},38 ${x+22},59 ${x},80 ${x+11},80 ${x+33},59 ${x+11},38" fill="${fg}"/>`}).join('')}</svg>`;
 const spost=st=>{const stripe=(a,c)=>[...Array(9).keys()].map(i=>`<rect x="155" y="${70+i*7}" width="10" height="7" fill="${i%2?c:a}"/>`).join('');
@@ -863,7 +863,7 @@ pe:sc(wire(30)+wire(38)+wire(46)+pole()+`<path d="M106 52 L78 30 M106 52 L106 26
 nz:sc(W2+pole(WD,12)+arm+`<rect x="99" y="118" width="14" height="10" fill="#d9dde0" stroke="#888"/>`),
 ua:sc(W2+pole('#b5b5ad',12)+arm+`<rect x="100" y="128" width="12" height="46" fill="#f2f2ee"/>`),
 lk:sc(W2+pole('#bdbab0',14)+arm+holes(112,166,12,2.2,3.6)),
-uy:sc(`<rect x="104" y="40" width="5" height="134" fill="#7d858c"/><path d="M106.5 70 L80 44 M106.5 70 L106.5 36 M106.5 70 L133 44" stroke="#7d858c" stroke-width="4" fill="none"/>`+[[80,40],[106.5,32],[133,40]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="6" ry="8" fill="#e8e4c9" stroke="#888"/>`).join('')),
+uy:sc(W2+pole('#bdbab0',12,30)+`<path d="M106 46 L86 30 M106 46 L126 30" stroke="#8a8a84" stroke-width="5"/>`+[[86,22],[106,18],[126,22]].map(([x,y])=>`<rect x="${x-3}" y="${y}" width="6" height="10" rx="2" fill="#5b6f5a"/>`).join('')+`<rect x="103.5" y="26" width="5" height="4" fill="#8a8a84"/>`),
 ph:sc(W2+pole(WD,12,18)+`<rect x="80" y="34" width="52" height="7" fill="#6b4a2c"/>`),
 bw:sc(W2+pole(WD,12)+arm+[...Array(5).keys()].map(i=>`<polyline points="100,${122+i*10} 106,${128+i*10} 112,${122+i*10}" fill="none" stroke="${i%2?'#f2f2ee':'#c8202e'}" stroke-width="5"/>`).join('')),
 tr:sc(W2+`<rect x="98" y="24" width="16" height="150" fill="#6e767d"/>`+arm+holes(46,160,22,4.2,7.5)),
@@ -883,7 +883,7 @@ D.pole.c.push(
 ['A single silver or white metal band wrapped around the pole','New Zealand','A quick way to split New Zealand from Australia.',['New Zealand','Australia','United Kingdom','Ireland'],Q.nz],
 ['Plain concrete pole with a white-painted base, Cyrillic signs','Ukraine','Romania also paints bases white but its poles have holes.',['Ukraine','Russia','Bulgaria','Poland'],Q.ua],
 ['See-through holes in the lower part of the pole, driving left','Sri Lanka','Sri Lankan poles also have small holes up top.',['Sri Lanka','India','Bangladesh','Thailand'],Q.lk],
-['Three upward-facing lamps on one pole, like a trident','Uruguay','Indonesia also has three-bulb lamps, but drives left.',['Uruguay','Argentina','Chile','Brazil'],Q.uy],
+['Trident pole top: three insulators pointing upward','Uruguay','Very common in Uruguay; similar trident poles appear in the neighbouring Brazilian state of Rio Grande do Sul.',['Uruguay','Argentina','Chile','Brazil'],Q.uy],
 ['Wooden pole with a crossbar near the top, like a crucifix','Philippines','',['Philippines','Indonesia','Malaysia','Thailand'],Q.ph],
 ['Red-and-white chevrons painted on the pole','Botswana','South Africa’s narrow red-and-white chevrons are on its bollards instead.',['Botswana','South Africa','Lesotho','Namibia'],Q.bw],
 ['Metal pole with large oval holes','Turkey','Bigger holes than the concrete holey poles of Romania, Hungary or Poland.',['Turkey','Greece','Hungary','Bulgaria'],Q.tr],
@@ -907,6 +907,79 @@ D.bol.c.push(
 ['Wedge with an orange reflector on the front, white on the back, Baltics','Lithuania','Latvia’s are thin, with a white front reflector.',['Lithuania','Latvia','Estonia','Poland'],bol({shape:'slant'},[[48,22,Bk,1],[51,15,Or,.4]],[[48,22,Bk,1],[51,15,Wt,.4]])],
 ['Thin post, white rectangle front, two white circles on the back, Baltics','Latvia','Estonia’s are thicker cylinders with the same reflector layout.',['Latvia','Lithuania','Estonia','Finland'],bol({w:15},[[48,22,Bk,1],[51,15,Wt,.5]],[[48,22,Bk,1],['c',55,2.2,Wt,-3],['c',62,2.2,Wt,3]])]);
 }
+
+// ---------- Plonkit-sourced additions: French rural poles, Portugal, regional poles ----------
+{
+const SKY='#cfe2ee',W2=wire(34)+wire(42);
+const plate=y=>`<rect x="101.5" y="${y}" width="9" height="6" fill="#1f5fbf" stroke="#0d3a80" stroke-width=".6"/>`;
+const R={
+frw:sc(W2+`<rect x="101" y="24" width="10" height="150" fill="#7a5534"/><rect x="80" y="36" width="52" height="5" fill="#555"/>`+plate(96)),
+fro:sc(W2+`<polygon points="102,174 110,174 108.5,24 103.5,24" fill="#8d959c"/><line x1="106" y1="24" x2="106" y2="174" stroke="#6e767d"/><rect x="82" y="36" width="48" height="4" fill="#666"/>`+plate(100)),
+fra:sc(wire(30)+`<rect x="100" y="30" width="12" height="144" fill="#c2c2ba"/>${[0,1,2,3,4,5,6,7].map(i=>`<rect x="103" y="${56+i*13}" width="6" height="8" fill="#8f8f88"/>`).join('')}<path d="M76 38 L106 20 L136 38" fill="none" stroke="#555" stroke-width="4"/>`+[[76,30],[106,12],[136,30]].map(([x,y])=>`<rect x="${x-3}" y="${y}" width="6" height="9" rx="2" fill="#f4f4f0" stroke="#999"/>`).join('')),
+pt:sc(W2+`<rect x="99" y="26" width="14" height="148" fill="#c2c2ba"/><polygon points="72,28 140,28 106,50" fill="none" stroke="#555" stroke-width="4"/>`+[0,1,2,3,4].map(i=>`<rect x="102" y="${60+i*22}" width="8" height="16" fill="#8f8f88"/><circle cx="106" cy="${68+i*22}" r="1.8" fill="${SKY}"/>`).join(''))
+};
+D.pole.c.push(
+['Wooden pole in the French countryside with a small blue plate','France','Wooden poles and thin octagonal metal poles dominate rural France and small towns. The blue plate is unique to France and sits on almost all wooden and metal poles (rarely on waffle poles).',['France','Belgium','Germany','Spain'],R.frw],
+['Thin octagonal metal pole with a small blue plate','France','A rural and small-town French pole; look for the blue plate.',['France','Netherlands','Italy','Germany'],R.fro],
+['Pole top shaped like an arrowhead, with the insulators sitting on top','France','This French pole-top variation is unique to France. The usual diamond "French pole top" is also common in Spain.',['France','Spain','Portugal','Italy'],R.fra],
+['Concrete ladder pole with very tall steps, a small see-through hole in each step','Portugal','Spanish and French ladder poles have short steps.',['Portugal','Spain','France','Italy'],R.pt]);
+D.bol.c.push(
+['Round white post with two reflective indented bands','France','Unique to France.',['France','Ecuador','Germany','Switzerland'],bol({shape:'round'},[[46,7,Gy,1],[60,7,Gy,1]],[[46,7,Gy,1],[60,7,Gy,1]])],
+['Wedge-shaped post with wide white rectangular reflectors on both the front and back','France','A less common French bollard, also unique to France.',['France','Germany','Spain','Italy'],bol({shape:'slant'},[[46,22,Bk,1],[49,16,Wt,.75]],[[46,22,Bk,1],[49,16,Wt,.75]])]);
+}
+const pr=(country,clue,ans,tip,ch)=>[country+': '+clue,ans,tip,ch];
+D.polereg={n:'Pole regions',k:'Where in the country?',c:[
+pr('France','wooden or thin octagonal metal poles with small blue plates','Rural areas and small towns','Concrete waffle (ladder) poles are the common type in towns.',['Rural areas and small towns','Paris','City centres','Only the south']),
+pr('Spain','concrete ladder poles and wooden poles','Small towns and rural areas','Spain has a big variety of poles; these two dominate sparsely populated areas.',['Small towns and rural areas','Madrid centre','Barcelona centre','Canary Islands only']),
+pr('Spain','steel mesh poles with rectangular (not triangular) shapes','Southern Spain (Murcia, southern Alicante)','',['Southern Spain (Murcia, southern Alicante)','Galicia','Basque Country','Catalonia']),
+pr('Germany','round concrete poles','Former East Germany','Almost unique to the former East.',['Former East Germany','Bavaria','North Rhine-Westphalia','Schleswig-Holstein']),
+pr('Germany','triangle pole tops like Czechia’s','Western Germany','Common in the west.',['Western Germany','Former East Germany','Berlin','Saxony only']),
+pr('Brazil','round concrete poles alongside ladder poles','South, especially São Paulo','Ladder poles are the national standard; round ones cluster in the south.',['South, especially São Paulo','Amazon (North)','Northeast','Center-West']),
+pr('Brazil','ball-shaped mud nests on top of poles','South','João-de-barro (ovenbird) nests are common across southern Brazil.',['South','North (Amazon)','Northeast','Center-West']),
+pr('Brazil','"pencil" poles with a smooth cone on top','Rio de Janeiro state','Rarely in Brasília and Manaus.',['Rio de Janeiro state','Rio Grande do Sul','Bahia','Pará']),
+pr('Brazil','poles painted white with blue and red stripes','Florianópolis (Santa Catarina Island)','',['Florianópolis (Santa Catarina Island)','Curitiba','Recife','Manaus']),
+pr('Brazil','wooden poles','Rio Grande do Sul, Roraima, Amazonas or Rio de Janeiro','Most states use concrete.',['Rio Grande do Sul, Roraima, Amazonas or Rio de Janeiro','São Paulo','Bahia','Goiás']),
+pr('Australia','rusty metal poles full of holes','Northern Territory','Sometimes also in northern WA, such as Wyndham.',['Northern Territory','Victoria','Tasmania','New South Wales']),
+pr('Australia','concrete poles','Victoria','About two-thirds of Australia’s concrete poles are in Victoria.',['Victoria','Queensland','Western Australia','Northern Territory']),
+pr('Australia','olive-green possum guards on poles','Tasmania','Possum guards are everywhere; the olive colour is Tasmanian.',['Tasmania','Victoria','Queensland','South Australia']),
+pr('Australia','poles with green-painted bases','Western Australia','Sometimes with a white sticker or a red-and-white band.',['Western Australia','New South Wales','Victoria','Queensland']),
+pr('Australia','black markings with diagonal numbers on poles','Southeast Queensland (Brisbane, Gold Coast, Sunshine Coast)','',['Southeast Queensland (Brisbane, Gold Coast, Sunshine Coast)','Sydney','Perth','Adelaide']),
+pr('Canada','pole transformers facing the road','British Columbia or New Brunswick','Elsewhere they sit parallel to the wires.',['British Columbia or New Brunswick','Ontario','Alberta','Quebec']),
+pr('Canada','two side insulators and one on top, with a distinct side attachment','Ontario','Occasionally in BC or Nova Scotia.',['Ontario','Manitoba','Quebec','Saskatchewan']),
+pr('Canada','poles with two hanging insulators','Manitoba','',['Manitoba','Ontario','British Columbia','Nova Scotia']),
+pr('USA','three yellow stripes at the bottom of poles','California','Except Modoc and Lassen counties; also Grants Pass, Oregon.',['California','Texas','Florida','New York']),
+pr('USA','thick yellow metal plates with raised lettering (PacifiCorp)','Oregon, eastern Idaho, Utah or Wyoming','Less commonly California and Washington.',['Oregon, eastern Idaho, Utah or Wyoming','Florida','Ohio','Georgia']),
+pr('India','concrete holey poles','Gujarat','Also Dadra and Nagar Haveli and Daman and Diu.',['Gujarat','Kerala','Tamil Nadu','West Bengal']),
+pr('India','metal holey poles','Kerala','',['Kerala','Gujarat','Punjab','Assam']),
+pr('India','one black stripe between two white ones on poles and trees','Tamil Nadu','',['Tamil Nadu','Gujarat','Maharashtra','Rajasthan']),
+pr('Indonesia','poles with an indent on both sides','West Java, Jakarta or Banten','',['West Java, Jakarta or Banten','Bali','North Sumatra','Sulawesi']),
+pr('Indonesia','trident-style pole tops','Central Java or Yogyakarta','Rarely in Kalimantan or Sumatra.',['Central Java or Yogyakarta','Bali','Sulawesi','Papua']),
+pr('Indonesia','an extra-long support on the pole top','Lesser Sunda Islands (Nusa Tenggara)','A rectangle attachment as well points to Bali.',['Lesser Sunda Islands (Nusa Tenggara)','Java','Sumatra','Kalimantan']),
+pr('Japan','"tuning fork" pole top with a long top bar sticking out each end','Kanto (Tokyo area)','Short top bar: Chubu. Thin wire top: Kansai.',['Kanto (Tokyo area)','Hokkaido','Kyushu','Okinawa']),
+pr('Japan','tent-shaped pole top with both sides filled in','Hokuriku','',['Hokuriku','Kanto (Tokyo area)','Kyushu','Shikoku']),
+pr('Japan','poles painted to look like birch trees','Date, Hokkaido','Unique to that one city.',['Date, Hokkaido','Tokyo','Osaka','Fukuoka']),
+pr('Malaysia','white stickers on electricity poles','Sarawak (Borneo)','Black stickers are mostly a mainland clue.',['Sarawak (Borneo)','Kuala Lumpur','Penang','Johor']),
+pr('Malaysia','thin metal poles with two parallel pole tops','Sabah (Borneo)','',['Sabah (Borneo)','Sarawak (Borneo)','Kuala Lumpur','Penang']),
+pr('Mexico','asymmetric crossbar with double-stacked insulators','Mexico City area (CDMX, State of Mexico, Hidalgo, Morelos)','',['Mexico City area (CDMX, State of Mexico, Hidalgo, Morelos)','Yucatán','Baja California','Chihuahua']),
+pr('New Zealand','long square olive-brown possum guards','Marlborough','',['Marlborough','Auckland','Wellington','Southland']),
+pr('New Zealand','long cylindrical silver possum guards','Southland','Also more rarely western Otago.',['Southland','Northland','Auckland','Gisborne']),
+pr('New Zealand','a yellow "cow-tag" on most poles','Gisborne','',['Gisborne','Canterbury','Auckland','Otago']),
+pr('Russia','alternating red-and-white poles','Ulyanovsk','Less commonly the greater Nizhny Novgorod area.',['Ulyanovsk','Moscow','Vladivostok','Saint Petersburg']),
+pr('Russia','mesh-framework utility poles','Petrozavodsk','Much less commonly in cities like Tolyatti.',['Petrozavodsk','Moscow','Kazan','Novosibirsk']),
+pr('Poland','yellow markings on electricity poles','Western and southern Poland','Black markings point to the southeast.',['Western and southern Poland','Northeast Poland','Warsaw only','Baltic coast only']),
+pr('South Africa','three bars forming an A shape at the top','Western Cape','A wider A with insulators straight on the frame: Eastern Cape.',['Western Cape','Gauteng','Limpopo','KwaZulu-Natal']),
+pr('South Africa','two diagonal bars forming a "<" shape','Limpopo or North West','Mostly the northeastern provinces.',['Limpopo or North West','Western Cape','Eastern Cape','KwaZulu-Natal']),
+pr('South Africa','huge bird nests on top of poles','Northern Northern Cape','Sociable weaver nests.',['Northern Northern Cape','Western Cape','KwaZulu-Natal','Gauteng']),
+pr('Philippines','square metal mesh poles','Mindanao (Zamboanga peninsula)','',['Mindanao (Zamboanga peninsula)','Luzon','Cebu','Manila']),
+pr('Thailand','poles with only one insulator on the crossbar','Southern peninsula (south of Ranong and Chumphon)','',['Southern peninsula (south of Ranong and Chumphon)','Chiang Mai','Bangkok','Isan']),
+pr('Slovakia','yellow circles with numbers painted on concrete poles','Nitra or Trnava region','Other shapes appear elsewhere.',['Nitra or Trnava region','Košice region','Žilina region','Prešov region']),
+pr('Kazakhstan','pole paint: red, white, black (top to bottom)','West Kazakhstan Region','Atyrau Region uses blue, white, black.',['West Kazakhstan Region','Atyrau Region','Almaty','Astana']),
+pr('Chile','poles with white paint and a black number, desert','Arica','Other Atacama Desert cities use yellow paint.',['Arica','Santiago','Punta Arenas','Valparaíso']),
+pr('Ecuador','electricity poles with oval see-through holes','Loja province','Occasionally neighbouring provinces.',['Loja province','Quito','Guayaquil','Galápagos']),
+pr('United Kingdom','warning stickers wrapped all the way around utility poles','Northern Ireland','',['Northern Ireland','Scotland','Wales','Cornwall']),
+pr('Norway','small, wide black pole plates with one line of letters and digits','Southeastern Norway','',['Southeastern Norway','Northern Norway','Western fjords','Trøndelag']),
+pr('Sweden','wooden markers with a blue and a white stripe at the top near poles','Sweden (not elsewhere in the Nordics)','A country clue rather than a region.',['Sweden (not elsewhere in the Nordics)','Norway','Finland','Denmark'])],
+ cat:'Regional ID',why:'Once you know the country, poles are one of the most reliable ways to narrow the region, and many signature poles only appear in towns or only in the countryside.',rel:'regional'};
 
 </script>
 <script>
@@ -999,7 +1072,7 @@ function clueFor(country,max=6){
   if(d==='drive'){if(c[0]===country||(ALIAS[country]||[]).includes(c[0]))t='Drives on the '+c[1].toLowerCase()}
   else if(matches(c[1],country))t=D[d].n+': '+c[0];
   if(t&&!by[d])by[d]=t}
- const order=['drive','alpha','street','dom','road','pole','bol','plate','sign','rsign','guard','curb','arch','terr','fund','veg','phone','cur','car','africa','me','roadnum'];
+ const order=['drive','alpha','street','dom','road','pole','polereg','bol','plate','sign','rsign','guard','curb','arch','terr','fund','veg','phone','cur','car','africa','me','roadnum'];
  return order.filter(d=>by[d]).map(d=>by[d]).concat(Object.keys(by).filter(d=>!order.includes(d)).map(d=>by[d])).slice(0,max);
 }
 function looks(ans){const s=new Set();for(const p of parts(ans))(LOOK[p]||[]).forEach(x=>s.add(x));parts(ans).forEach(p=>s.delete(p));return[...s].slice(0,4)}
