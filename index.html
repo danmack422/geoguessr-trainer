@@ -286,7 +286,7 @@ const sc=b=>`<svg class="vis" viewBox="0 0 220 200" role="img" aria-label="Utili
 const wire=(y,c='#222',w=1.5)=>`<path d="M0 ${y} Q110 ${y+10} 220 ${y}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
 const P={
 usa:sc(`${wire(34)}${wire(40)}${wire(112)}<rect x="100" y="22" width="12" height="152" fill="#7a5534"/><rect x="62" y="38" width="88" height="7" fill="#6b4a2c"/><rect x="114" y="60" width="18" height="30" rx="5" fill="#9aa1a8"/><rect x="80" y="62" width="18" height="30" rx="5" fill="#9aa1a8"/>`),
-jp:sc(`${wire(30)}${wire(38)}${wire(46)}${wire(70)}${wire(78,'#333',3)}${wire(90)}<rect x="100" y="20" width="12" height="154" fill="#b9bcbf"/><rect x="113" y="54" width="22" height="26" fill="#8f969c"/>${[60,76,92,108].map((y,i)=>`<rect x="${i%2?112:92}" y="${y}" width="8" height="3" fill="#555"/>`).join('')}<rect x="99" y="122" width="14" height="50" fill="${Y}"/>${[0,1,2,3,4].map(i=>`<polygon points="99,${130+i*10} 113,${123+i*10} 113,${128+i*10} 99,${135+i*10}" fill="#222"/>`).join('')}`),
+jp:sc(`${wire(30)}${wire(38)}${wire(46)}${wire(70)}${wire(78,'#333',3)}${wire(90)}<rect x="100" y="20" width="12" height="154" fill="#b9bcbf"/><rect x="113" y="54" width="22" height="26" fill="#8f969c"/>${[60,76,92,108].map((y,i)=>`<rect x="${i%2?112:92}" y="${y}" width="8" height="3" fill="#555"/>`).join('')}<rect x="99" y="122" width="14" height="50" fill="${Y}"/>${[0,1,2].map(i=>`<rect x="${101.2+i*4.4}" y="122" width="2.2" height="50" fill="#222"/>`).join('')}`),
 hu:sc(`${wire(32)}${wire(40)}<polygon points="96,174 116,174 112,22 100,22" fill="#b8b8b0"/><rect x="74" y="34" width="64" height="5" fill="#666"/>${[48,64,80,96,112,128,144,160].map(y=>`<ellipse cx="106" cy="${y}" rx="2.6" ry="4.5" fill="#cfe2ee"/>`).join('')}`),
 au:sc(`${wire(34)}${wire(42)}<rect x="97" y="22" width="5" height="152" fill="#4a5058"/><rect x="112" y="22" width="5" height="152" fill="#4a5058"/><rect x="102" y="22" width="10" height="152" fill="#cbc5b8"/><rect x="74" y="36" width="66" height="6" fill="#4a5058"/>`),
 nl:sc(`<rect x="10" y="100" width="80" height="72" fill="#9a4a3a"/><polygon points="10,100 50,66 90,100" fill="#5a3a32"/><rect x="130" y="92" width="80" height="80" fill="#a85a44"/><polygon points="130,92 170,58 210,92" fill="#5a3a32"/><rect x="108" y="96" width="4" height="76" fill="#555"/><rect x="104" y="92" width="14" height="6" rx="2" fill="#555"/>`),
@@ -311,7 +311,7 @@ D.road={n:'Road paint',k:'Where is this road?',c:[
 ['Yellow lines over white lines, in Europe','Roadworks','Temporary markings, e.g. Germany and Switzerland. Don’t mistake for Norway.',['Roadworks','Norway','Bus lane','School zone'],road('wd','w','wk')]]};
 D.pole={n:'Poles',k:'Where are these poles?',c:[
 ['Wooden pole, crossarm, grey cylinder transformers','USA / Canada','The "can" transformers are the giveaway.',['USA / Canada','UK / Ireland','Japan','Hungary'],P.usa],
-['Concrete pole, yellow-black base, step pegs, many wires','Japan','South Korea has similar stripes, but Hangul signs.',['Japan','Thailand / Philippines','USA / Canada','Russia / former USSR'],P.jp],
+['Concrete pole, yellow sleeve with vertical black stripes, step pegs, many wires','Japan','The stripes on the yellow sleeve run vertically. Taiwan and South Korea use diagonal stripes instead.',['Japan','Thailand / Philippines','USA / Canada','Russia / former USSR'],P.jp],
 ['Concrete pole with a column of holes','Hungary','Romania and Poland have holey poles too. Romania’s often have a painted base; Poland’s holes don’t reach the top or bottom.',['Hungary','Japan','Australia','Netherlands'],P.hu],
 ['Steel beams with concrete between them','Australia','"Stobie poles", mostly South Australia (Adelaide).',['Australia','USA / Canada','UK / Ireland','Russia / former USSR'],P.au],
 ['No overhead wires at all','Netherlands','Power runs underground almost everywhere.',['Netherlands','Thailand / Philippines','USA / Canada','Japan'],P.nl],
@@ -420,7 +420,7 @@ function post(x,o,parts){
  const w=o.w||22,t=o.top||36,b=132,h=w/2,c=o.body||Wt;
  const sh={flat:`M${x-h} ${b}V${t}H${x+h}V${b}Z`,round:`M${x-h} ${b}V${t+h}A${h} ${h} 0 0 1 ${x+h} ${t+h}V${b}Z`,slant:`M${x-h} ${b}V${t+8}L${x+h} ${t}V${b}Z`,point:`M${x-h} ${b}V${t+10}L${x} ${t}L${x+h} ${t+10}V${b}Z`}[o.shape||'flat'];
  const id='cl'+(++CLIP);
- return `<clipPath id="${id}"><path d="${sh}"/></clipPath><path d="${sh}" fill="${c}" stroke="#0003"/><g clip-path="url(#${id})">${parts.map(p=>p[0]==='c'?`<circle cx="${x+(p[4]||0)}" cy="${p[1]}" r="${p[2]}" fill="${p[3]}" stroke="#0004"/>`:`<rect x="${x-w*p[3]/2+(p[4]||0)}" y="${p[0]}" width="${w*p[3]}" height="${p[1]}" fill="${p[2]}"${p[3]<1?' stroke="#0004"':''}/>`).join('')}</g>`;
+ return `<clipPath id="${id}"><path d="${sh}"/></clipPath><path d="${sh}" fill="${c}" stroke="#0003"/><g clip-path="url(#${id})">${parts.map(p=>p[0]==='raw'?p[1](x,w,t,b):p[0]==='c'?`<circle cx="${x+(p[4]||0)}" cy="${p[1]}" r="${p[2]}" fill="${p[3]}" stroke="#0004"/>`:`<rect x="${x-w*p[3]/2+(p[4]||0)}" y="${p[0]}" width="${w*p[3]}" height="${p[1]}" fill="${p[2]}"${p[3]<1?' stroke="#0004"':''}/>`).join('')}</g>`;
 }
 function bol(o,f,bk){
  const two=!!bk,tx=(x,s)=>`<text x="${x}" y="160" font-size="12" fill="#444" text-anchor="middle" font-family="Overpass,sans-serif">${s}</text>`;
@@ -840,6 +840,73 @@ D.cam={n:'Cameras & coverage',k:'What does this camera or coverage clue tell you
 ['Camera mounted very low on the car, South Asia, driving left','Sri Lanka','Sri Lanka’s Gen 4 coverage uses a low camera mount.',['Sri Lanka','India','Bangladesh','Thailand']],
 ['Trekker coverage with a lime-green hat or black-and-white beanie visible, remote towns','Alaska (USA)','Nome, Unalakleet and Galena are covered only by trekker.',['Alaska (USA)','Iceland','Greenland','Canada']]],
  cat:'Advanced meta',why:'Camera and car clues come from how the coverage was filmed, not the place itself; they can rule out whole regions instantly but change when Google re-films.',rel:'variable',rev:'December 2026'};
+
+// ---------- More poles ----------
+{
+const G='#b9bcbf',WD='#7a5534',SKY='#cfe2ee';
+const pole=(c=G,w=12,top=24)=>`<rect x="${106-w/2}" y="${top}" width="${w}" height="${174-top}" fill="${c}"/>`;
+const arm=`<rect x="76" y="36" width="60" height="5" fill="#666"/>`;
+const diag=(y1,y2)=>{const id='pc'+(++CLIP);return `<clipPath id="${id}"><rect x="100" y="${y1}" width="12" height="${y2-y1}"/></clipPath><g clip-path="url(#${id})"><rect x="100" y="${y1}" width="12" height="${y2-y1}" fill="${Y}"/>${[...Array(12).keys()].map(i=>`<polygon points="100,${y1+i*9} 112,${y1-8+i*9} 112,${y1-3+i*9} 100,${y1+5+i*9}" fill="#222"/>`).join('')}</g>`};
+const holes=(y1,y2,step=14,rx=2.4,ry=4.2,c=SKY)=>{let o='';for(let y=y1;y<=y2;y+=step)o+=`<ellipse cx="106" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"/>`;return o};
+const W2=wire(34)+wire(42);
+const Q={
+tw:sc(W2+pole()+arm+diag(112,174)),
+kr:sc(W2+pole()+`<polygon points="104,24 108,24 106,4" fill="#888"/>`+arm+diag(108,150)),
+idn:sc(W2+pole()+arm+`<rect x="100" y="118" width="12" height="28" fill="#c8202e"/><rect x="100" y="146" width="12" height="28" fill="#f2f2ee"/>`),
+pl:sc(W2+`<polygon points="97,174 115,174 111,24 101,24" fill="#b8b8b0"/>`+arm+holes(50,138)),
+ro:sc(W2+`<polygon points="97,174 115,174 111,24 101,24" fill="#b8b8b0"/>`+arm+holes(46,160)+`<rect x="97" y="136" width="18" height="38" fill="#f2f2ee" opacity=".92"/>`+holes(144,160,14,2.4,4.2,SKY)),
+be:sc(W2+pole('#c9c6bd',12)+arm+holes(40,168,9,1.4,1.4,'#5a5a55')),
+cl:sc(W2+pole('#c2c2ba',14)+arm+[...Array(10).keys()].map(i=>`<rect x="${i%2?111:99}" y="${54+i*11}" width="2" height="7" fill="#8f8f88"/>`).join('')),
+mx:sc(W2+`<polygon points="100,174 112,174 110,22 102,22" fill="#c4c1b8"/><line x1="104.5" y1="24" x2="103" y2="174" stroke="#9e9b93"/><line x1="107.5" y1="24" x2="109" y2="174" stroke="#9e9b93"/><rect x="74" y="44" width="64" height="6" fill="#c4c1b8"/>`),
+br:sc(W2+pole('#c2c2ba',14)+arm+[...Array(6).keys()].map(i=>`<rect x="102" y="${112+i*10}" width="8" height="6" fill="#8f8f88"/>`).join('')+holes(52,72,10,1.3,1.3,'#5a5a55')),
+pe:sc(wire(30)+wire(38)+wire(46)+pole()+`<path d="M106 52 L78 30 M106 52 L106 26 M106 52 L134 30" stroke="#666" stroke-width="5"/>`),
+nz:sc(W2+pole(WD,12)+arm+`<rect x="99" y="118" width="14" height="10" fill="#d9dde0" stroke="#888"/>`),
+ua:sc(W2+pole('#b5b5ad',12)+arm+`<rect x="100" y="128" width="12" height="46" fill="#f2f2ee"/>`),
+lk:sc(W2+pole('#bdbab0',14)+arm+holes(112,166,12,2.2,3.6)),
+uy:sc(`<rect x="104" y="40" width="5" height="134" fill="#7d858c"/><path d="M106.5 70 L80 44 M106.5 70 L106.5 36 M106.5 70 L133 44" stroke="#7d858c" stroke-width="4" fill="none"/>`+[[80,40],[106.5,32],[133,40]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="6" ry="8" fill="#e8e4c9" stroke="#888"/>`).join('')),
+ph:sc(W2+pole(WD,12,18)+`<rect x="80" y="34" width="52" height="7" fill="#6b4a2c"/>`),
+bw:sc(W2+pole(WD,12)+arm+[...Array(5).keys()].map(i=>`<polyline points="100,${122+i*10} 106,${128+i*10} 112,${122+i*10}" fill="none" stroke="${i%2?'#f2f2ee':'#c8202e'}" stroke-width="5"/>`).join('')),
+tr:sc(W2+`<rect x="98" y="24" width="16" height="150" fill="#6e767d"/>`+arm+holes(46,160,22,4.2,7.5)),
+bg:sc(W2+`<polygon points="88,174 124,174 110,26 102,26" fill="none" stroke="#7d858c" stroke-width="3"/>`+[...Array(9).keys()].map(i=>{const y=40+i*15,dx=4+i*1.85;return `<line x1="${106-dx}" y1="${y}" x2="${106+dx+1.8}" y2="${y+15}" stroke="#7d858c" stroke-width="1.5"/><line x1="${106+dx}" y1="${y}" x2="${106-dx-1.8}" y2="${y+15}" stroke="#7d858c" stroke-width="1.5"/>`}).join('')+`<rect x="80" y="30" width="52" height="5" fill="#7d858c"/>`)
+};
+D.pole.c.push(
+['Yellow-and-black diagonal stripes running right down to the ground','Taiwan','South Korea’s diagonal stripes stop short of the ground; Japan’s run vertically.',['Taiwan','South Korea','Japan','Thailand'],Q.tw],
+['Diagonal yellow-and-black stripes that stop above the ground, a sharp spike on top','South Korea','Taiwan’s stripes reach the ground; Japan’s are vertical.',['South Korea','Taiwan','Japan','Malaysia'],Q.kr],
+['Base painted red over white, like the flag','Indonesia','In some regions, not everywhere.',['Indonesia','Malaysia','Thailand','Philippines'],Q.idn],
+['Concrete pole with holes that stop about half a metre above the ground','Poland','Hungary’s and Romania’s holes run right down to the ground.',['Poland','Hungary','Romania','Czechia'],Q.pl],
+['Holey concrete pole with a white-painted bottom','Romania','Ukraine paints pole bases white too, but its poles have no holes.',['Romania','Hungary','Poland','Bulgaria'],Q.ro],
+['Square concrete pole with small holes running all the way up','Belgium','Small regular pinholes rather than big holes.',['Belgium','Netherlands','Hungary','France'],Q.be],
+['Square concrete pole with little indents along the sides','Chile','Fewer horizontal supports than Brazil’s; small pinholes near the top.',['Chile','Brazil','Argentina','Peru'],Q.cl],
+['Octagonal concrete pole, often with a cross-shaped top','Mexico','Colombia also has octagonal poles, but they’re rare in Ecuador.',['Mexico','Brazil','Chile','USA'],Q.mx],
+['Rectangular pole with a ladder-like lower section and small holes near the top','Brazil','Chile’s look similar but have fewer horizontal supports.',['Brazil','Argentina','Mexico','Uruguay'],Q.br],
+['Three arms fanning outward from the top','Peru','',['Peru','Chile','Brazil','Mexico'],Q.pe],
+['A single silver or white metal band wrapped around the pole','New Zealand','A quick way to split New Zealand from Australia.',['New Zealand','Australia','United Kingdom','Ireland'],Q.nz],
+['Plain concrete pole with a white-painted base, Cyrillic signs','Ukraine','Romania also paints bases white but its poles have holes.',['Ukraine','Russia','Bulgaria','Poland'],Q.ua],
+['See-through holes in the lower part of the pole, driving left','Sri Lanka','Sri Lankan poles also have small holes up top.',['Sri Lanka','India','Bangladesh','Thailand'],Q.lk],
+['Three upward-facing lamps on one pole, like a trident','Uruguay','Indonesia also has three-bulb lamps, but drives left.',['Uruguay','Argentina','Chile','Brazil'],Q.uy],
+['Wooden pole with a crossbar near the top, like a crucifix','Philippines','',['Philippines','Indonesia','Malaysia','Thailand'],Q.ph],
+['Red-and-white chevrons painted on the pole','Botswana','South Africa’s narrow red-and-white chevrons are on its bollards instead.',['Botswana','South Africa','Lesotho','Namibia'],Q.bw],
+['Metal pole with large oval holes','Turkey','Bigger holes than the concrete holey poles of Romania, Hungary or Poland.',['Turkey','Greece','Hungary','Bulgaria'],Q.tr],
+['Steel lattice pole shaped like a small Eiffel Tower','Bulgaria','',['Bulgaria','Romania','Serbia','Greece'],Q.bg]);
+
+// ---------- More bollards ----------
+const chevBands=(x,w,t)=>[0,1,2,3,4].map(i=>`<polyline points="${x-w/2},${t+14+i*9} ${x},${t+20+i*9} ${x+w/2},${t+14+i*9}" fill="none" stroke="${i%2?Wt:Rd}" stroke-width="5"/>`).join('');
+const bands=(cols,y0,h,n)=>[...Array(n).keys()].map(i=>[y0+i*h,h,cols[i%cols.length],1]);
+D.bol.c.push(
+['Black and white sections with a large red rectangle at the top','United Kingdom','Bollards are less common in the UK than on the continent.',['United Kingdom','Austria','Ireland','Australia'],bol({w:28},[[30,34,Bk,1],[36,20,Rd,.7],[92,12,Bk,1]],[[30,34,Bk,1],[92,12,Bk,1]])],
+['Round post with two red stripes','Ecuador','Ecuador also has flat posts with two red reflectors on black.',['Ecuador','Peru','Colombia','Chile'],bol({shape:'round'},[[46,8,Rd,1],[60,8,Rd,1]],[[46,8,Rd,1],[60,8,Rd,1]])],
+['Narrow red-and-white chevrons on the post','South Africa','Botswana paints red-and-white chevrons on poles instead.',['South Africa','Australia','Kenya','Botswana'],bol({},[['raw',chevBands]],[['raw',chevBands]])],
+['Extra-wide red rectangle, often weathered or damaged','Ukraine','Wider than the red rectangles in Hungary, Bulgaria, Croatia or North Macedonia.',['Ukraine','Hungary','Poland','Czechia'],bol({},[[44,16,Rd,.78]],[[44,16,Wt,.78]])],
+['Square post striped black and white all the way down','Thailand','',['Thailand','Malaysia','Japan','Philippines'],bol({w:24},bands([Bk,Wt],36,12,8))],
+['Thin white "cigarette" post, sometimes with black stripes','Peru','Mexico’s cigarette post has a black base instead.',['Peru','Chile','Ecuador','Colombia'],bol({shape:'round',w:15},[[52,5,Bk,1],[64,5,Bk,1]])],
+['Red rectangle always offset to one side','Serbia','In neighbouring countries the rectangle is centred.',['Serbia','Croatia','Hungary','Bulgaria'],bol({},[[46,15,Rd,.4,-4]],[[46,15,Wt,.4,-4]])],
+['Yellow section on the front, plain white back','Denmark','',['Denmark','Iceland','Sweden','Norway'],bol({},[[42,22,Y,1]],[])],
+['Black band with grey reflectors (orange near junctions)','Sweden','Swedish bollards come in wedge, round or thin curved shapes.',['Sweden','Finland','Germany','Denmark'],bol({shape:'slant'},[[46,22,Bk,1],[50,14,Gy,.4]],[[46,22,Bk,1],[50,14,Gy,.4]])],
+['Red-and-white striped post','Cambodia','Sometimes split into just two sections.',['Cambodia','Thailand','Malaysia','Philippines'],bol({},bands([Rd,Wt],36,12,8))],
+['Chimney-shaped post with alternating red and white sections','Bangladesh','Shorter ones show fewer sections.',['Bangladesh','India','Sri Lanka','Thailand'],bol({w:30,shape:'point'},bands([Rd,Wt],46,14,7))],
+['Wedge with an orange reflector on the front, white on the back, Baltics','Lithuania','Latvia’s are thin, with a white front reflector.',['Lithuania','Latvia','Estonia','Poland'],bol({shape:'slant'},[[48,22,Bk,1],[51,15,Or,.4]],[[48,22,Bk,1],[51,15,Wt,.4]])],
+['Thin post, white rectangle front, two white circles on the back, Baltics','Latvia','Estonia’s are thicker cylinders with the same reflector layout.',['Latvia','Lithuania','Estonia','Finland'],bol({w:15},[[48,22,Bk,1],[51,15,Wt,.5]],[[48,22,Bk,1],['c',55,2.2,Wt,-3],['c',62,2.2,Wt,3]])]);
+}
 
 </script>
 <script>
